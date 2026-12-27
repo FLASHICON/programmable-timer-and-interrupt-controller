@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M16
+@@ -95 +95 @@
+-  assign irq     = |act_irq;
++  assign irq     = |pending_q;

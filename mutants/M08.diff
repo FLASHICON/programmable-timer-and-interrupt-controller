@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M08
+@@ -67 +67 @@
+-          count_q   <= ovf_ev ? reload_q : count_q + WIDTH'(1);
++          count_q   <= ovf_ev ? '0 : count_q + WIDTH'(1);

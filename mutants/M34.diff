@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M34
+@@ -57 +57 @@
+-      irq_en_q <= '0;    pending_q <= '0;
++      irq_en_q <= '0;

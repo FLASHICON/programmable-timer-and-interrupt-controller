@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M02
+@@ -47 +47 @@
+-  assign tick     = counting && (pre_cnt_q >= prescale_q);
++  assign tick     = counting && (pre_cnt_q == prescale_q);

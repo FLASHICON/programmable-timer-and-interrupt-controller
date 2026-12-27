@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M36
+@@ -85 +85 @@
+-      pending_q <= (pending_q & ~(w_pending ? wdata[1:0] : 2'b00)) | {cmp_ev, ovf_ev};
++      pending_q <= (pending_q & ~(w_pending ? wdata[1:0] : 2'b00)) | ({cmp_ev, ovf_ev} & ~(w_pending ? wdata[1:0] : 2'b00));

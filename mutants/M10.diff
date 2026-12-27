@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M10
+@@ -45 +45 @@
+-  assign counting = enable_q && run_q;
++  assign counting = enable_q || run_q;

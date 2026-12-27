@@ -1,0 +1,20 @@
+# Generated simulation and build outputs
+build/
+__pycache__/
+*.py[cod]
+*.dat
+*.o
+*.a
+*.d
+*.vcd
+*.fst
+
+# Generated synthesis outputs (retain checked-in statistics)
+synth/out/*
+!synth/out/stat_w1.txt
+!synth/out/stat_w3.txt
+!synth/out/stat_w8.txt
+!synth/out/stat_w32.txt
+
+# Local safety backups
+backups/

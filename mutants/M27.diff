@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M27
+@@ -82 +82 @@
+-      if (w_prescale) prescale_q <= wdata[15:0];
++      if (w_prescale) prescale_q <= {1'b0, wdata[14:0]};

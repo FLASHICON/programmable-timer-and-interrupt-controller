@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M25
+@@ -113 +113 @@
+-      case (addr)
++      case ({addr[5:2], 2'b00})

@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M19
+@@ -87 +87 @@
+-      overflow_event <= ovf_ev;
++      overflow_event <= ovf_ev | overflow_event;

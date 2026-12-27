@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M32
+@@ -83 +83 @@
+-      if (w_irq_en)   irq_en_q   <= wdata[1:0];
++      if (w_irq_en)   irq_en_q   <= {1'b0, wdata[0]};

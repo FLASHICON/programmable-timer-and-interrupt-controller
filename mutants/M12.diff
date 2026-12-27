@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M12
+@@ -78 +78 @@
+-      if (ovf_ev && oneshot_q) run_q <= 1'b0;       // hardware clear wins over a simultaneous software write
++      if (ovf_ev && oneshot_q && !w_ctrl) run_q <= 1'b0;       // hardware clear wins over a simultaneous software write

@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M28
+@@ -49 +49 @@
+-  assign cmp_ev   = tick && (count_q == compare_q) && !load_cmd;
++  assign cmp_ev   = counting && (count_q == compare_q) && !load_cmd;

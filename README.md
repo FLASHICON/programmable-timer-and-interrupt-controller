@@ -44,7 +44,7 @@
 
 This project implements a **programmable timer with an integrated interrupt controller** in **SystemVerilog**.
 
-The timer is configured through memory-mapped registers. Software (or a testbench) writes a load value and a reload value, then starts the timer. A counter advances on every clock cycle while the timer is running. When the counter reaches its limit, an **overflow event** is detected, the counter is **automatically reloaded** with the configured reload value, and, if interrupts are enabled, an **interrupt request** is raised on the output.
+The timer is configured through memory-mapped registers. Software programs LOAD_VAL, RELOAD, COMPARE and PRESCALE, then controls ENABLE and RUN through CTRL. COUNT advances on prescaled timer ticks. Overflow reloads COUNT from RELOAD; compare matches are also detected on timer ticks. Both event types set pending flags, and independently enabled pending sources can assert IRQ.
 
 The design is **sequential**, written in a **synthesis-friendly** style, simulated at RTL level, inspected through waveform analysis and packaged as a reusable timer IP block.
 
@@ -54,10 +54,10 @@ The design is **sequential**, written in a **synthesis-friendly** style, simulat
 
 #### Objectives
 - Design a reusable programmable timer IP in SystemVerilog
-- Control the timer through register-mapped start, stop, enable and disable
+- Control timer operation through register-mapped ENABLE and RUN bits
 - Support configurable load and reload values
 - Detect counter overflow and reload automatically
-- Generate a maskable interrupt request on overflow
+- Generate maskable overflow and compare interrupt requests
 - Verify the full configure, count, overflow and interrupt sequence
 
 </td>
@@ -66,7 +66,7 @@ The design is **sequential**, written in a **synthesis-friendly** style, simulat
 #### Key Features
 - Programmable timer
 - Sequential logic design
-- Interrupt logic with enable and disable
+- Prescaler, compare detection and one-shot operation
 - Register-mapped control
 - Reload register for periodic operation
 - Overflow detection
@@ -86,7 +86,7 @@ The design is **sequential**, written in a **synthesis-friendly** style, simulat
 | **Design type** | Programmable Timer IP |
 | **Description language** | SystemVerilog (RTL) |
 | **Logic style** | Sequential, clocked |
-| **Control method** | Register-mapped (start, stop, enable, disable) |
+| **Control method** | Register-mapped ENABLE, RUN, LOAD command and ONESHOT |
 | **Configuration** | Load value and reload value |
 | **Events** | Overflow detection |
 | **Main output** | Interrupt request |
@@ -118,10 +118,10 @@ Almost every microcontroller and SoC contains programmable timers with interrupt
 | **Timer control** | `TIMER DISABLE` | Disables the timer block |
 | **Configuration** | `TIMER LOAD` | Loads the configured load value into the counter |
 | **Configuration** | `TIMER RELOAD` | Reloads the configured reload value after overflow |
-| **Event** | `OVERFLOW DETECTION` | Detects when the counter reaches its limit |
-| **Interrupt** | `INTERRUPT GENERATION` | Raises an interrupt request on an overflow event |
-| **Interrupt** | `INTERRUPT ENABLE` | Allows overflow events to raise the interrupt request |
-| **Interrupt** | `INTERRUPT DISABLE` | Masks the interrupt request |
+| **Configuration** | `PRESCALER` | Controls the interval between timer ticks |
+| **Event** | `COMPARE DETECTION` | Detects a compare match on a timer tick |
+| **Interrupt** | `INTERRUPT PENDING` | Records overflow and compare events until cleared |
+| **Interrupt** | `INTERRUPT PRIORITY` | Reports the highest-priority enabled pending source; overflow has priority |
 
 ---
 
@@ -173,13 +173,13 @@ The design is organized as a control input stage, register-mapped control, timer
 ```mermaid
 flowchart TB
     IN["CONTROL INPUTS<br/>CLK, RESET, CONTROL SIGNALS"]
-    REG["REGISTER-MAPPED CONTROL<br/>START, STOP, ENABLE, DISABLE"]
-    CFG["TIMER CONFIGURATION<br/>LOAD VALUE, RELOAD VALUE"]
-    CNT["TIMER COUNTER<br/>sequential counting on clock"]
-    OVF["OVERFLOW DETECTION<br/>counter reaches limit"]
+    REG["REGISTER-MAPPED CONTROL<br/>ENABLE, RUN, LOAD, ONESHOT"]
+    CFG["TIMER CONFIGURATION<br/>LOAD, RELOAD, COMPARE, PRESCALE"]
+    CNT["TIMER COUNTER<br/>increments on prescaled timer ticks"]
+    OVF["EVENT DETECTION<br/>overflow and compare match"]
     RLD["RELOAD REGISTER LOGIC<br/>reload configured value"]
-    IEN["INTERRUPT CONTROL<br/>enable / disable"]
-    IRQ["INTERRUPT GENERATION<br/>overflow event to interrupt request"]
+    IEN["IRQ CONTROL<br/>source enables and pending flags"]
+    IRQ["INTERRUPT PRIORITY<br/>enabled pending source selection"]
     OUT["INTERRUPT REQUEST"]
 
     IN --> REG
@@ -208,13 +208,13 @@ flowchart TB
 | # | Block | Role |
 |:-:|:--|:--|
 | `01` | **Control Inputs** | Accepts the clock, reset and control signals |
-| `02` | **Register-Mapped Control** | Start, stop, enable and disable the timer through registers |
+| `02` | **Register-Mapped Control** | Configure ENABLE, RUN, LOAD command and ONESHOT through CTRL |
 | `03` | **Timer Configuration** | Holds the load value and the reload value |
-| `04` | **Timer Counter** | Counts sequentially on the clock |
-| `05` | **Overflow Detection** | Flags an overflow event when the counter reaches its limit |
+| `04` | **Prescaler and Timer Counter** | Generates timer ticks and advances the counter on each tick |
+| `05` | **Event Detection** | Detects overflow and compare-match events on timer ticks |
 | `06` | **Reload Register Logic** | On overflow, reloads the configured timer value |
-| `07` | **Interrupt Control** | Enables or disables interrupt generation |
-| `08` | **Interrupt Generation** | Converts an overflow event into an interrupt request |
+| `07` | **Interrupt Control** | Maintains pending flags and independently masks interrupt sources |
+| `08` | **Interrupt Priority** | Selects the highest-priority enabled pending source for IRQ_ID |
 | `09` | **Functional Verification** | Testbench, RTL simulation and waveform analysis |
 | `10` | **Final Block** | Verified timer IP that is reliable, synthesizable and reusable |
 
@@ -228,13 +228,13 @@ flowchart TB
 The clock drives all sequential logic. Reset returns the timer and interrupt logic to a known initial state. The control signals carry register reads and writes into the design.
 
 #### Register-mapped control
-Start, stop, enable and disable are controlled by writing to registers, the same way software controls a peripheral in a real SoC. Start and stop control whether the counter runs. Enable and disable control whether the timer block is active.
+ENABLE activates timer counting, while RUN controls whether the timer advances. Both must be set for prescaler and counter advancement. LOAD is a write-one command that loads LOAD_VAL and clears the prescaler. ONESHOT clears RUN after overflow.
 
 #### Timer configuration
 Two values are programmed before the timer runs. The **load value** is placed into the counter when the timer is loaded. The **reload value** is placed into the counter after each overflow, which makes the timer periodic.
 
 #### Timer counter
-While the timer is running, the counter advances on each clock cycle. When the timer is stopped or disabled, the counter holds its value.
+While ENABLE and RUN are both set, the prescaler advances and COUNT increments when a timer tick occurs. When the timer is stopped or disabled, the counter holds its value.
 
 #### Overflow detection
 When the counter reaches its limit, the overflow detector raises an overflow event for one step of the design.
@@ -243,10 +243,10 @@ When the counter reaches its limit, the overflow detector raises an overflow eve
 On an overflow event, the counter is loaded with the configured reload value, so the timer keeps running and produces a repeating event without any software intervention.
 
 #### Interrupt control
-The interrupt enable and disable bits act as a mask. With interrupts enabled, an overflow event passes through to the interrupt request. With interrupts disabled, the overflow event is ignored at the output.
+IRQ_PENDING records overflow and compare events. IRQ_EN independently masks each source. IRQ is asserted when any enabled pending source is active.
 
 #### Interrupt generation
-Converts an overflow event into an interrupt request, which is the main output of the design.
+Maintains overflow and compare pending flags, independently masks their interrupt sources, and selects the highest-priority enabled pending source for IRQ_ID.
 
 ---
 
@@ -259,7 +259,7 @@ Converts an overflow event into an interrupt request, which is the main output o
 | Clock | Input | System clock for all sequential logic |
 | Reset | Input | Resets the timer and interrupt logic to the initial state |
 | Control signals | Input | Register-mapped interface used to program and control the timer |
-| Interrupt request | Output | Raised when an overflow event occurs and interrupts are enabled |
+| Interrupt request | Output | Asserted when an enabled overflow or compare pending source is active |
 
 Exact port names, widths and reset polarity are defined in `rtl/programmable_timer.sv`.
 
@@ -271,7 +271,7 @@ Exact port names, widths and reset polarity are defined in `rtl/programmable_tim
 | `STOP` | Counter stops running |
 | `ENABLE` | Timer block becomes active |
 | `DISABLE` | Timer block becomes inactive |
-| `INTERRUPT ENABLE` | Overflow events can raise the interrupt request |
+| `IRQ_EN` | Independently enables overflow and compare pending sources for IRQ output |
 | `INTERRUPT DISABLE` | Interrupt request is masked |
 
 ---
@@ -279,11 +279,16 @@ Exact port names, widths and reset polarity are defined in `rtl/programmable_tim
 ## Register Map
 
 | Register | Purpose | Offset | Bit fields |
-|:--|:--|:-:|:-:|
-| Control | Start, stop, enable and disable the timer | `TBD` | `TBD` |
-| Load value | Value placed into the counter on load | `TBD` | `TBD` |
-| Reload value | Value placed into the counter after overflow | `TBD` | `TBD` |
-| Interrupt control | Interrupt enable and disable | `TBD` | `TBD` |
+|:--|:--|:-:|:--|
+| CTRL | Enable, run, load command and one-shot mode | `0x00` | [0] ENABLE, [1] RUN, [2] LOAD (write-1 command, reads 0), [3] ONESHOT |
+| LOAD_VAL | Value loaded into COUNT | `0x04` | [WIDTH-1:0] |
+| RELOAD | Value loaded into COUNT after overflow | `0x08` | [WIDTH-1:0] |
+| COMPARE | Value checked on each timer tick | `0x0C` | [WIDTH-1:0] |
+| PRESCALE | Clock divider threshold | `0x10` | [15:0] |
+| COUNT | Current counter value (read-only) | `0x14` | [WIDTH-1:0] |
+| IRQ_EN | Interrupt source enables | `0x18` | [0] overflow, [1] compare |
+| IRQ_PENDING | Interrupt pending flags (write-one-to-clear) | `0x1C` | [0] overflow, [1] compare |
+| IRQ_ID | Highest-priority enabled pending source (read-only) | `0x20` | [1:0] 0=none, 1=overflow, 2=compare; overflow has priority |
 
 ---
 
@@ -304,7 +309,7 @@ flowchart LR
 ```
 
 1. **Configure.** Program the load value and the reload value, then set the interrupt enable bit as required.
-2. **Start.** Enable the timer and start it. The counter begins to advance on each clock cycle.
+2. **Start.** Enable the timer and start it. The counter advances on prescaled timer ticks.
 3. **Overflow.** The counter reaches its limit and an overflow event is detected.
 4. **Interrupt and reload.** The configured reload value is placed back into the counter, and the interrupt request is raised if interrupts are enabled.
 5. **Repeat or stop.** The timer keeps repeating steps 3 and 4 until it is stopped or disabled.
@@ -361,7 +366,7 @@ sudo apt install verilator gtkwave yosys
 #### 1. Clone
 
 ```bash
-git clone https://github.com/dhruvalmistry2007/programmable-timer-and-interrupt-controller.git
+git clone https://github.com/dhruvalmistry07/programmable-timer-and-interrupt-controller.git
 cd programmable-timer-and-interrupt-controller
 ```
 
@@ -417,34 +422,36 @@ flowchart LR
 | Reset | Apply reset | Counter, flags and interrupt request return to the initial state |
 | Configuration | Write load and reload values | Values are stored and used by the counter |
 | Load | Load the counter | Counter takes the configured load value |
-| Start | Start the timer | Counter begins advancing on each clock |
+| Start | Start the timer | Counter advances on prescaled timer ticks |
 | Stop | Stop a running timer | Counter holds its value |
-| Enable and disable | Disable a running timer | Counting halts and no overflow occurs |
+| ENABLE and RUN | Clear either control bit | Timer counting halts and COUNT holds its value |
 | Overflow | Run until the limit | Overflow event is detected |
 | Reload | Overflow occurs | Counter takes the configured reload value |
 | Periodic operation | Run through several overflows | Overflow repeats at a steady interval |
-| Interrupt enabled | Overflow with interrupt enabled | Interrupt request is raised |
-| Interrupt disabled | Overflow with interrupt disabled | Interrupt request stays low |
-| Interrupt toggle | Enable and disable during operation | Request follows the enable setting |
+| Interrupt enabled | Enabled overflow or compare event | Corresponding pending flag can assert IRQ |
+| Interrupt masked | Event occurs while its IRQ_EN bit is clear | Pending flag is recorded but that source does not assert IRQ |
+| Interrupt masking | Change IRQ_EN during operation | IRQ reflects enabled pending sources |
 
 #### Coverage matrix
 
 | Area | Functions checked | Result |
 |:--|:--|:-:|
-| Timer control | Start, stop, enable, disable | `TBD` |
-| Configuration | Load, reload | `TBD` |
-| Overflow | Detection and reload | `TBD` |
-| Interrupt | Generation, enable, disable | `TBD` |
+| Timer control | Enable, run, stop, one-shot and hold behavior | PASS |
+| Configuration | Load, reload, compare and prescaler programming | PASS |
+| Overflow | Detection, event pulse and automatic reload | PASS |
+| Interrupt | Overflow/compare sources, masking, pending flags and priority | PASS |
+
+All four areas were exercised by the user-run regression at WIDTH=1, 3, 8 and 32. The run reported 40 user covers and 125 native covergroup bins, with zero unhit cover points/bins across the tested widths. RTL code coverage across the four width instances: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%) and toggle 1312/1408 (93.2%).
 
 #### Waveform analysis checklist
 
 | Signal | What to confirm |
 |:--|:--|
 | Clock and reset | Reset clears state, then the clock drives counting |
-| Control writes | Start, stop, enable and disable take effect as written |
+| Control writes | ENABLE, RUN, LOAD command and ONESHOT writes follow the defined CTRL behavior |
 | Counter | Advances while running, holds when stopped, reloads on overflow |
 | Overflow event | Appears when the counter reaches its limit |
-| Interrupt request | Follows overflow only while interrupts are enabled |
+| Interrupt request | Reflects enabled pending overflow and compare sources |
 
 ---
 
@@ -472,11 +479,22 @@ flowchart LR
 | Metric | Value |
 |:--|:-:|
 | Top module | `programmable_timer` |
-| Total cells | `TBD` |
-| Flip-flops | `TBD` |
-| Wires / wire bits | `TBD` |
-| Logic depth / critical path | `TBD` |
-| Area | `TBD` |
+| Generic Yosys cells (WIDTH=32) | 956 |
+| Flip-flops (WIDTH=32) | 169 |
+| Wires / wire bits (WIDTH=32) | 729 / 1,256 |
+| Logic depth / critical path | Not measured (no timing analysis) |
+| Physical area | Not measured (no technology mapping) |
+
+Generic Yosys synthesis results for every supported width:
+
+| WIDTH | Cells | Flip-flops | Latches | Warnings |
+|:-:|:-:|:-:|:-:|:-:|
+| 1 | 332 | 45 | 0 | 0 |
+| 3 | 368 | 53 | 0 | 0 |
+| 8 | 465 | 73 | 0 | 0 |
+| 32 | 956 | 169 | 0 | 0 |
+
+These are generic synthesis statistics, not standard-cell area or timing results. No sky130 mapping or static timing analysis is claimed.
 
 ---
 
@@ -487,13 +505,13 @@ flowchart LR
 | **Logic style** | Sequential design with clocked registers and a counter |
 | **Control** | Register-mapped, so the timer behaves like a real SoC peripheral |
 | **Periodic operation** | Reload register restarts the count automatically on overflow |
-| **Interrupt handling** | Overflow event is gated by an interrupt enable before reaching the output |
+| **Interrupt handling** | Overflow and compare events set pending flags; IRQ_EN masks each source and overflow has priority |
 | **Synthesis** | Synthesizable RTL structure, targeting a Yosys flow |
 | **Verification** | Simulation-based, with directed tests and waveform inspection |
 
 #### Current limitations
 - Single timer channel
-- No prescaler, so the count rate equals the clock rate
+- One prescaler is shared by the single timer channel
 - Verified through simulation only, with no formal verification
 
 ---
@@ -531,7 +549,7 @@ The time between interrupts depends on the reload value and the clock frequency.
 | `--binary` option not recognized | Verilator version is older than 5.x | Upgrade Verilator to 5.x or later |
 | `waves.vcd` is not generated | Tracing is not enabled | Build with `--trace` and make sure the testbench calls `$dumpfile` and `$dumpvars` |
 | Counter never changes | Timer is not enabled or not started | Write enable and start before expecting the counter to advance |
-| No interrupt request | Interrupts are disabled | Set the interrupt enable bit before the overflow |
+| No interrupt request | No enabled pending source is active | Check IRQ_EN and IRQ_PENDING for both overflow and compare sources |
 | Interrupt request fires only once | Reload value or enable state is wrong | Check the reload value and that the timer stays enabled |
 | Yosys cannot find the top module | `-top` name does not match the module name | Use the exact module name from `rtl/programmable_timer.sv` |
 
@@ -546,7 +564,7 @@ Real peripherals are controlled by software through registers. A register-mapped
 After each overflow the counter is reloaded with the configured value, so the timer produces a repeating event on its own.
 
 **Can the interrupt be turned off?**
-Yes. With interrupts disabled, overflow events still happen but the interrupt request stays low.
+Yes. Overflow and compare events can still set IRQ_PENDING while their corresponding IRQ_EN bit is clear; the masked source does not assert IRQ.
 
 **Why Verilator, GTKWave and Yosys?**
 They are free, open-source tools that cover simulation, waveform viewing and synthesis, so the whole project can be reproduced without licenses.
@@ -592,11 +610,11 @@ flowchart LR
 
 ## Future Work
 
-- Add a prescaler for slower count rates
+
 - Add multiple timer channels
-- Add one-shot and periodic mode selection
+
 - Add a standard bus wrapper such as APB or AXI-Lite
-- Add self-checking randomized tests
+
 - Run the design through an RTL-to-GDSII flow (OpenLane)
 
 ---
@@ -628,7 +646,7 @@ This project is licensed under the **MIT License**. See the [LICENSE](LICENSE) f
 
 **Dhruval Mistry**
 
-[![GitHub](https://img.shields.io/badge/GitHub-dhruvalmistry2007-fbbf24?style=for-the-badge&logo=github&labelColor=0a0e17)](https://github.com/dhruvalmistry2007)
+[![GitHub](https://img.shields.io/badge/GitHub-dhruvalmistry07-fbbf24?style=for-the-badge&logo=github&labelColor=0a0e17)](https://github.com/dhruvalmistry07)
 
 <br/>
 

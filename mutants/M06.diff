@@ -1,0 +1,4 @@
+--- rtl/programmable_timer.sv
++++ mutant/M06
+@@ -63 +62,0 @@
+-        pre_cnt_q <= '0;

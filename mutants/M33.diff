@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M33
+@@ -52 +52 @@
+-  always_ff @(posedge clk or negedge rst_n) begin
++  always_ff @(posedge clk) begin

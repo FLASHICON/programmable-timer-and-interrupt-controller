@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M24
+@@ -39 +39 @@
+-  assign w_compare  = we && (addr == A_COMPARE);
++  assign w_compare  = we && (addr[5:2] == A_COMPARE[5:2]);

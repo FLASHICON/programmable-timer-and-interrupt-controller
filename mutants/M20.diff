@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M20
+@@ -88 +88 @@
+-      compare_event  <= cmp_ev;
++      compare_event  <= cmp_ev && !ovf_ev;

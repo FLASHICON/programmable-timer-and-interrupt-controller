@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/E01
+@@ -67 +67 @@
+-          count_q   <= ovf_ev ? reload_q : count_q + WIDTH'(1);
++          count_q   <= (count_q == ALL_ONES) ? reload_q : count_q + WIDTH'(1);

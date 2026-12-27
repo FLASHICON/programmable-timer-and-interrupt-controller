@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M31
+@@ -61 +61 @@
+-      if (load_cmd) begin
++      if (load_cmd && counting) begin

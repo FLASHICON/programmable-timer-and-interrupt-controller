@@ -1,0 +1,128 @@
+========== REFERENCE MODEL ==========
+Reference model validation  |  python 3.12.3  |  Linux-7.0.0-43-generic-x86_64-with-glibc2.39
+PASS  t01_reset_values
+PASS  t02_readback_and_masks
+PASS  t03_read_only_writes_ignored
+PASS  t04_unaligned_and_unmapped
+PASS  t05_re_gating_and_read_during_write
+PASS  t06_load_works_when_stopped
+PASS  t07_basic_counting
+PASS  t08_overflow_loads_reload
+PASS  t09_prescaler
+PASS  t10_prescale_lowered_during_count
+PASS  t11_compare_once_per_pass_with_prescaler
+PASS  t12_simultaneous_overflow_and_compare
+PASS  t13_load_beats_events
+PASS  t14_oneshot_stops_at_overflow
+PASS  t15_hardware_run_clear_beats_software_write
+PASS  t16_hardware_set_beats_software_clear
+PASS  t17_irq_timing
+PASS  t18_w1c_is_selective
+PASS  t19_irq_id_masking_and_priority
+PASS  t20_width_one
+PASS  t21_hold_and_prescaler_state_when_stopped
+PASS  t22_enable_and_run_both_needed
+PASS  t23_compare_written_equal_to_count
+PASS  t24_reload_equal_to_compare
+PASS  t25_pulses_return_to_zero_every_edge
+PASS  t26_reset_in_the_middle
+PASS  t27_all_nine_registers_visible_every_cycle
+PASS  t28_invariants_random_traffic
+PASS  t29_load_restarts_the_prescaler
+PASS  t30_load_suppresses_compare
+RESULT tests=30 passed=30 failed=0 checks=846162
+killed   tick uses == instead of >=
+killed   overflow reloads 0 instead of RELOAD
+killed   LOAD does not clear the prescaler counter
+killed   LOAD does not suppress overflow
+killed   LOAD does not suppress compare
+killed   software RUN write beats hardware clear
+killed   ONESHOT uses the post-write value
+killed   software clear beats hardware set
+killed   overflow pending not set
+killed   IRQ_ID priority reversed
+killed   irq ignores IRQ_EN
+killed   read returns data when re=0
+killed   unaligned reads decode to the word below
+killed   read-during-write bypass
+killed   LOAD bit is stored
+killed   COUNT is writable
+killed   PRESCALE not masked to 16 bits
+killed   event pulses not cleared on idle edges
+killed   compare uses the post-increment value
+killed   counter counts while only ENABLE is set
+killed   W1C clears on write 0
+killed   reset leaves pending set
+MODEL MUTATION SCORE 22/22
+========== VERILATOR LINT ==========
+Verilator 5.054 2026-11-01 rev v5.054
+LINT WIDTH=1 CLEAN
+LINT WIDTH=3 CLEAN
+LINT WIDTH=8 CLEAN
+LINT WIDTH=32 CLEAN
+========== WIDTH BOUNDARY CHECK ==========
+WIDTH=0 rejected as required
+WIDTH=33 rejected as required
+========== SIMULATION AND COVERAGE ==========
+SIMULATION BUILD PASS
+SIMULATION d PASS
+SIMULATION r1 PASS
+SIMULATION r2 PASS
+COVERAGE/SVA CHECK PASS
+  user covers total=40  with a zero count in some width=0 []
+  covergroup bins=125  with a zero count in some width=0
+  line    52 / 52 points hit = 100.0%
+  branch  112 / 112 points hit = 100.0%
+  expr    200 / 200 points hit = 100.0%
+  toggle  1312 / 1408 points hit = 93.2%
+========== YOSYS SYNTHESIS ==========
+========== SYNTHESIS WIDTH=1 ==========
+WIDTH=1 yosys_exit=0 cells=332 DFFE=41 DFF=4 flipflops=45 latches=0 warnings=0
+========== SYNTHESIS WIDTH=3 ==========
+WIDTH=3 yosys_exit=0 cells=368 DFFE=49 DFF=4 flipflops=53 latches=0 warnings=0
+========== SYNTHESIS WIDTH=8 ==========
+WIDTH=8 yosys_exit=0 cells=465 DFFE=69 DFF=4 flipflops=73 latches=0 warnings=0
+========== SYNTHESIS WIDTH=32 ==========
+WIDTH=32 yosys_exit=0 cells=956 DFFE=165 DFF=4 flipflops=169 latches=0 warnings=0
+SYNTH OK
+========== RTL MUTATION TEST ==========
+M01 N KILLED trace-compare
+M02 N KILLED trace-compare+SVA
+M03 N KILLED trace-compare+SVA
+M04 N KILLED trace-compare+SVA
+M05 N KILLED trace-compare+SVA
+M06 N KILLED trace-compare+SVA
+M07 N KILLED trace-compare+SVA
+M08 N KILLED trace-compare+SVA
+M09 N KILLED trace-compare
+M10 N KILLED trace-compare
+M11 N KILLED trace-compare+SVA
+M12 N KILLED trace-compare+SVA
+M13 N KILLED trace-compare+SVA
+M14 N KILLED trace-compare+SVA
+M15 N KILLED trace-compare+SVA
+M16 N KILLED trace-compare+SVA
+M17 N KILLED trace-compare+SVA
+M18 N KILLED trace-compare+SVA
+M19 N KILLED trace-compare+SVA
+M20 N KILLED trace-compare+SVA
+M21 N KILLED trace-compare+SVA
+M22 N KILLED trace-compare+SVA
+M23 N KILLED trace-compare+SVA
+M24 N KILLED trace-compare+SVA
+M25 N KILLED trace-compare+SVA
+M26 N KILLED trace-compare+SVA
+M27 N KILLED trace-compare
+M28 N KILLED trace-compare
+M29 N KILLED trace-compare+SVA
+M30 N KILLED trace-compare+SVA
+M31 N KILLED trace-compare+SVA
+M32 N KILLED trace-compare
+M33 N KILLED trace-compare+SVA
+M34 N KILLED trace-compare+SVA
+M35 N KILLED trace-compare+SVA
+M36 N KILLED trace-compare+SVA
+E01 E SURVIVED none
+E02 E SURVIVED none
+MUTATION SCORE non-equivalent 36/36; equivalent survivors 2/2
+RUN_ALL: ALL CHECKS PASSED

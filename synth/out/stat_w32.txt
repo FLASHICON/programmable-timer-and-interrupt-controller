@@ -1,0 +1,26 @@
+
+9. Printing statistics.
+
+=== programmable_timer ===
+
+   Number of wires:                729
+   Number of wire bits:           1256
+   Number of public wires:          30
+   Number of public wire bits:     510
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                956
+     $_ANDNOT_                     259
+     $_AND_                         18
+     $_DFFE_PN0P_                  165
+     $_DFF_PN0_                      4
+     $_MUX_                         64
+     $_NAND_                        37
+     $_NOR_                         24
+     $_NOT_                          1
+     $_ORNOT_                       54
+     $_OR_                         236
+     $_XNOR_                        27
+     $_XOR_                         67
+

@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M17
+@@ -96 +96 @@
+-  assign irq_id  = act_irq[0] ? 2'd1 : (act_irq[1] ? 2'd2 : 2'd0);
++  assign irq_id  = act_irq[1] ? 2'd2 : (act_irq[0] ? 2'd1 : 2'd0);

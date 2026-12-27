@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M03
+@@ -48 +48 @@
+-  assign ovf_ev   = tick && (count_q == ALL_ONES)  && !load_cmd;
++  assign ovf_ev   = tick && (count_q == ALL_ONES - WIDTH'(1))  && !load_cmd;

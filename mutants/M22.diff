@@ -1,0 +1,4 @@
+--- rtl/programmable_timer.sv
++++ mutant/M22
+@@ -76 +75,0 @@
+-        oneshot_q <= wdata[3];

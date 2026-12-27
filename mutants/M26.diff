@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M26
+@@ -112 +112 @@
+-    if (re) begin
++    if (1'b1) begin

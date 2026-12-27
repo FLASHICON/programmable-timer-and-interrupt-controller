@@ -1,0 +1,5 @@
+--- rtl/programmable_timer.sv
++++ mutant/M23
+@@ -74 +74 @@
+-        enable_q  <= wdata[0];
++        enable_q  <= enable_q | wdata[0];
