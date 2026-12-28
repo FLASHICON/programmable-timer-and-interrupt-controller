@@ -472,6 +472,18 @@ All four areas were exercised by the user-run regression at WIDTH=1, 3, 8 and 32
 
 The directed waveform run completed all four widths with zero errors: 637,884 total cycles and 14,671,332 checks. The full regression reported 30/30 tests passed (846,162 checks).
 
+#### Cross-simulator and sign-off status
+
+| Check | Result |
+|:--|:--|
+| Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors |
+| Icarus gate-level trace comparison (WIDTH=8) | NOT SIGNED OFF — the current diagnostic run reports 4,128 mismatches; root cause remains unresolved |
+| OpenSTA timing analysis | Not run — OpenSTA and a target Liberty/SDC setup are unavailable |
+| FPGA implementation | Not applicable — no target board is part of this project |
+| EDA Playground saved run | Not published — no verified public run URL is available |
+
+The Icarus RTL result is a local cross-simulator check; its diagnostic testbench is not yet part of the tracked repository. The gate-level mismatch is recorded transparently and must not be interpreted as a passing gate-level re-simulation.
+
 **Verification evidence**
 
 | Evidence | File |
@@ -536,6 +548,24 @@ Generic Yosys synthesis results for every supported width:
 
 The Yosys synthesis result screenshot is available at [screenshots/synthesis.png](screenshots/synthesis.png).
 
+#### Generate a synthesized schematic
+
+The following WIDTH=8 flow runs Yosys checks and exports a Graphviz schematic. SVG is recommended for a compact, scalable view.
+
+```bash
+yosys -Q -p '
+read_verilog -sv rtl/programmable_timer.sv
+chparam -set WIDTH 8 programmable_timer
+hierarchy -check -top programmable_timer
+proc
+opt
+synth -top programmable_timer -flatten
+check -assert
+show -format dot -prefix synthesis/reports/programmable_timer_w8
+'
+dot -Tsvg synthesis/reports/programmable_timer_w8.dot -o synthesis/reports/programmable_timer_w8.svg
+```
+
 These are generic synthesis statistics, not standard-cell area or timing results. No sky130 mapping or static timing analysis is claimed.
 
 ---
@@ -554,7 +584,7 @@ These are generic synthesis statistics, not standard-cell area or timing results
 #### Current limitations
 - Single timer channel
 - One prescaler is shared by the single timer channel
-- Verified through simulation only, with no formal verification
+- Verification is simulation-based (including simulated assertions); no formal proof or physical-design sign-off is claimed
 
 ---
 
