@@ -42,24 +42,27 @@ module tb_gate_top;
     #1 rst_n = 1'b1;
     while (!$feof(sf)) begin
       n = $fscanf(sf, "%h\n", sw);
-      if (n != 1) break;
-      n = $fscanf(ef, "%h %h %h %h %h %h %h %h %h %h %h\n",
-        e_rdata, e_reg[0], e_reg[1], e_reg[2], e_reg[3], e_reg[4],
-        e_reg[5], e_reg[6], e_reg[7], e_reg[8], e_flags);
-      if (n != 11) $fatal(1, "Expected trace format/length mismatch at cycle %0d", cycles);
+      if (n != 1) begin
+        if (!$feof(sf)) $fatal(1, "Malformed stimulus trace at cycle %0d", cycles);
+      end else begin
+        n = $fscanf(ef, "%h %h %h %h %h %h %h %h %h %h %h\\n",
+          e_rdata, e_reg[0], e_reg[1], e_reg[2], e_reg[3], e_reg[4],
+          e_reg[5], e_reg[6], e_reg[7], e_reg[8], e_flags);
+        if (n != 11) $fatal(1, "Expected trace format/length mismatch at cycle %0d", cycles);
 
-      @(negedge clk);
-      rst_n = ~sw[40]; we = sw[39]; re = sw[38]; addr = sw[37:32]; wdata = sw[31:0];
-      #4;
-      checks++;
-      if (rdata !== e_rdata) mismatch("rdata", rdata, e_rdata);
+        @(negedge clk);
+        rst_n = ~sw[40]; we = sw[39]; re = sw[38]; addr = sw[37:32]; wdata = sw[31:0];
+        #4;
+        checks++;
+        if (rdata !== e_rdata) mismatch("rdata", rdata, e_rdata);
 
-      @(posedge clk); #1;
-      checks += 3;
-      if (overflow_event !== e_flags[2]) mismatch("overflow_event", {31'd0, overflow_event}, {31'd0, e_flags[2]});
-      if (compare_event !== e_flags[1]) mismatch("compare_event", {31'd0, compare_event}, {31'd0, e_flags[1]});
-      if (irq !== e_flags[0]) mismatch("irq", {31'd0, irq}, {31'd0, e_flags[0]});
-      cycles++;
+        @(posedge clk); #1;
+        checks += 3;
+        if (overflow_event !== e_flags[2]) mismatch("overflow_event", {31'd0, overflow_event}, {31'd0, e_flags[2]});
+        if (compare_event !== e_flags[1]) mismatch("compare_event", {31'd0, compare_event}, {31'd0, e_flags[1]});
+        if (irq !== e_flags[0]) mismatch("irq", {31'd0, irq}, {31'd0, e_flags[0]});
+        cycles++;
+      end
     end
     $fclose(sf); $fclose(ef);
     $display("GATE_RESULT %s cycles=%0d checks=%0d errors=%0d", errors == 0 ? "PASS" : "FAIL", cycles, checks, errors);
