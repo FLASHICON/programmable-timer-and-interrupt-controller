@@ -338,6 +338,7 @@ programmable-timer-and-interrupt-controller/
 ├── scripts/
 │   ├── run_all.sh
 │   ├── gen_trace.py
+│   ├── run_gate_trace.sh
 │   ├── mutants.py
 │   ├── mutation_test.py
 │   └── report_cov.py
@@ -360,7 +361,8 @@ programmable-timer-and-interrupt-controller/
 │   └── FROZEN_SPECIFICATION.md
 ├── asic/
 │   └── openlane/
-│       └── config.json
+│       ├── config.json
+│       └── constraints.sdc
 ├── physical_design/
 │   └── SKY130A_IMPLEMENTATION.md
 ├── .github/
@@ -391,6 +393,7 @@ programmable-timer-and-interrupt-controller/
 
 | Tool | Purpose | Version |
 |:--|:--|:--|
+| Python | Reference model, trace generation and reports | 3.x |
 | Verilator | RTL simulation | 5.x or later |
 | GTKWave | Waveform viewer | Any recent |
 | Yosys | RTL synthesis | Any recent |
@@ -398,13 +401,13 @@ programmable-timer-and-interrupt-controller/
 ```bash
 # Ubuntu / Debian
 sudo apt update
-sudo apt install verilator gtkwave yosys
+sudo apt install python3 verilator gtkwave yosys
 ```
 
 #### 1. Clone
 
 ```bash
-git clone https://github.com/dhruvalmistry07/programmable-timer-and-interrupt-controller.git
+git clone https://github.com/FLASHICON/programmable-timer-and-interrupt-controller.git
 cd programmable-timer-and-interrupt-controller
 ```
 
@@ -485,7 +488,7 @@ flowchart LR
 | Overflow | Detection, event pulse and automatic reload | PASS |
 | Interrupt | Overflow/compare sources, masking, pending flags and priority | PASS |
 
-All four areas were exercised by the user-run regression at WIDTH=1, 3, 8 and 32. The run reported 40 user covers and 125 native covergroup bins, with zero unhit cover points/bins across the tested widths. RTL code coverage across the four width instances: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%) and toggle 1312/1408 (93.2%).
+All four areas were exercised by the user-run regression at WIDTH=1, 3, 8 and 32. The run reported 40 user covers and 125 native covergroup bins, with zero unhit cover points/bins across the tested widths. RTL code coverage across the four width instances: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%) and toggle 1312/1408 (93.2%). The 96 unhit toggle points are the constant-zero bits `rdata[31:16]` at WIDTH=1, 3 and 8, so all 1312 reachable points are hit (see [REVIEW_REPORT.md](REVIEW_REPORT.md#toggle-coverage-analysis)).
 
 The directed waveform run completed all four widths with zero errors: 637,884 total cycles and 14,671,332 checks. The full regression reported 30/30 tests passed (846,162 checks).
 
