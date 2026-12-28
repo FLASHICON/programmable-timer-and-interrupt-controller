@@ -6,8 +6,10 @@ set -euo pipefail
 #   CELL_MODELS="/path/to/primitives.v /path/to/sky130_fd_sc_hd.v" \
 #   bash scripts/run_gate_trace.sh
 #
-# The mapped netlist must implement the WIDTH=32 top-level module programmable_timer.
-: "${NETLIST:?Set NETLIST to the mapped WIDTH=32 Verilog netlist}"
+# The mapped netlist must implement programmable_timer at GATE_WIDTH (default 32).
+# GATE_FUNCTIONAL=0 compiles without FUNCTIONAL, only to reproduce the X failure.
+: "${NETLIST:?Set NETLIST to the mapped Verilog netlist}"
+W="${GATE_WIDTH:-32}"
 : "${CELL_MODELS:?Set CELL_MODELS to the required standard-cell Verilog model files}"
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +32,8 @@ mkdir -p "$WORK/build"
 # UNIT_DELAY is referenced by the sequential functional models.
 # For a powered (final/pnl) netlist, set GATE_DEFINES="-D USE_POWER_PINS".
 read -r -a extra_defines <<< "${GATE_DEFINES:-}"
-iverilog -g2012 -D FUNCTIONAL '-DUNIT_DELAY=#1' "${extra_defines[@]}" -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
+[[ "${GATE_FUNCTIONAL:-1}" == 1 ]] && extra_defines+=(-D FUNCTIONAL)
+iverilog -g2012 '-DUNIT_DELAY=#1' "${extra_defines[@]}" -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
   "${model_files[@]}" "$NETLIST" tb/tb_gate_top.sv
 
 run_trace() {
@@ -38,12 +41,12 @@ run_trace() {
   local seed="$2"
   local cycles="$3"
   local prefix="$WORK/${kind}"
-  python3 scripts/gen_trace.py --kind "$kind" --seed "$seed" --cycles "32:$cycles" --prefix "$prefix"
+  python3 scripts/gen_trace.py --kind "$kind" --seed "$seed" --cycles "$W:$cycles" --prefix "$prefix"
   local log="$WORK/${kind}.log"
-  vvp "$WORK/build/gate_sim.vvp" +TRACE="$prefix" | tee "$log"
+  vvp "$WORK/build/gate_sim.vvp" +TRACE="$prefix" +WIDTH="$W" | tee "$log"
   # Require a PASS line that covers every stimulus cycle with zero errors.
   local expected
-  expected=$(wc -l < "${prefix}_w32.stim")
+  expected=$(wc -l < "${prefix}_w${W}.stim")
   grep -Eq "^GATE_RESULT PASS cycles=${expected} checks=[0-9]+ errors=0$" "$log"
 }
 
@@ -51,9 +54,9 @@ run_trace directed 1 1
 run_trace random 8675309 100000
 
 # Negative control: a corrupted expected trace must be reported as FAIL.
-sed '10s/^[0-9a-f]*/deadbeef/' "$WORK/directed_w32.exp" > "$WORK/neg_w32.exp"
-cp "$WORK/directed_w32.stim" "$WORK/neg_w32.stim"
-if vvp "$WORK/build/gate_sim.vvp" +TRACE="$WORK/neg" > "$WORK/neg.log" 2>&1 ||
+sed '10s/^[0-9a-f]*/deadbeef/' "$WORK/directed_w${W}.exp" > "$WORK/neg_w${W}.exp"
+cp "$WORK/directed_w${W}.stim" "$WORK/neg_w${W}.stim"
+if vvp "$WORK/build/gate_sim.vvp" +TRACE="$WORK/neg" +WIDTH="$W" > "$WORK/neg.log" 2>&1 ||
    ! grep -q '^GATE_RESULT FAIL ' "$WORK/neg.log"; then
   echo "ERROR: checker did not detect a corrupted expected trace" >&2
   exit 1

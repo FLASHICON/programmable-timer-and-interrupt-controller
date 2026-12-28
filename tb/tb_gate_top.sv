@@ -26,6 +26,7 @@ module tb_gate_top;
 
   string prefix, stim_name, exp_name;
   integer sf, ef, n;
+  int width = 32;                 // netlist WIDTH, selects the trace files
   logic [43:0] sw;
   logic [31:0] e_rdata, e_reg [9];
   logic [3:0] e_flags;
@@ -42,8 +43,9 @@ module tb_gate_top;
   initial begin
     rst_n = 1'b1; we = 1'b0; re = 1'b0; addr = '0; wdata = '0;
     if (!$value$plusargs("TRACE=%s", prefix)) $fatal(1, "TRACE plusarg is required");
-    stim_name = $sformatf("%s_w32.stim", prefix);
-    exp_name  = $sformatf("%s_w32.exp", prefix);
+    void'($value$plusargs("WIDTH=%d", width));
+    stim_name = $sformatf("%s_w%0d.stim", prefix, width);
+    exp_name  = $sformatf("%s_w%0d.exp", prefix, width);
     sf = $fopen(stim_name, "r");
     ef = $fopen(exp_name, "r");
     if (sf == 0 || ef == 0) $fatal(1, "Cannot open trace files: %s / %s", stim_name, exp_name);

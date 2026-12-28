@@ -32,7 +32,11 @@ concurrency:
 
 jobs:
   harden:
-    name: LibreLane Classic - SKY130A HD - WIDTH=32
+    name: LibreLane Classic - SKY130A HD - WIDTH=${{ matrix.width }}
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [32, 8]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -63,11 +67,13 @@ jobs:
 
       - name: Run SKY130A RTL-to-GDS flow
         run: |
-          librelane --docker-no-tty --dockerized --run-tag p2-sky130a-w32 asic/openlane/config.json
+          sed -i 's/"WIDTH=32"/"WIDTH=${{ matrix.width }}"/' asic/openlane/config.json
+          grep -q '"WIDTH=${{ matrix.width }}"' asic/openlane/config.json
+          librelane --docker-no-tty --dockerized --run-tag p2-sky130a-w${{ matrix.width }} asic/openlane/config.json
 
-      - name: Re-simulate the exact mapped WIDTH=32 netlist
+      - name: Re-simulate the exact mapped netlist
         run: |
-          RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
+          RUN_DIR="asic/openlane/runs/p2-sky130a-w${{ matrix.width }}"
           PDK_ROOT="$HOME/.ciel/ciel/sky130/versions/18519922fbe66f4bb44388c662ab9bb1daa19f53/sky130A"
           NETLIST="$RUN_DIR/final/nl/programmable_timer.nl.v"
           test -f "$NETLIST"
@@ -77,12 +83,19 @@ jobs:
           test -f "$CELL_DIR/sky130_fd_sc_hd.v"
           echo "Using mapped netlist: $NETLIST"
           echo "Using cell models: $CELL_MODELS"
-          NETLIST="$NETLIST" CELL_MODELS="$CELL_MODELS" bash scripts/run_gate_trace.sh
+          export NETLIST CELL_MODELS GATE_WIDTH=${{ matrix.width }}
+          bash scripts/run_gate_trace.sh
+          echo "--- diagnostic: same netlist without FUNCTIONAL (expected to fail)"
+          if GATE_FUNCTIONAL=0 bash scripts/run_gate_trace.sh > no_functional.log 2>&1; then
+            echo "NO_FUNCTIONAL unexpectedly passed"
+          fi
+          grep -m12 -E '^GATE_(MISMATCH|RESULT)' no_functional.log
+          grep -E '^GATE_RESULT' no_functional.log
 
       - name: Print signoff metrics and timing reports
         if: always()
         run: |
-          RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
+          RUN_DIR="asic/openlane/runs/p2-sky130a-w${{ matrix.width }}"
           if [ -f "$RUN_DIR/final/metrics.json" ]; then
             python3 -c 'import json,sys,re; m=json.load(open(sys.argv[1])); [print("METRIC", k, v) for k,v in sorted(m.items()) if re.search(r"timing|violation|drc|lvs|antenna|area|utilization|instance__count|wirelength|power__total|xor|disconnected|unmapped|latch|lint", k)]' "$RUN_DIR/final/metrics.json"
           else
@@ -93,11 +106,34 @@ jobs:
             grep -E -A25 'max (slew|capacitance|fanout)' "$f" | head -60 || true
           done
 
+      - name: Print context for electrical violations
+        if: always()
+        run: |
+          RUN_DIR="asic/openlane/runs/p2-sky130a-w${{ matrix.width }}"
+          NL="$RUN_DIR/final/nl/programmable_timer.nl.v"
+          test -f "$NL" || exit 0
+          for rpt in "$RUN_DIR"/*stapostpnr/max_ss_100C_1v60/checks.rpt; do
+            awk '/VIOLATED/ {print $1}' "$rpt" | cut -d/ -f1 | sort -u | while read -r inst; do
+              echo "=== instance $inst"
+              awk -v i=" $inst " 'index($0, i) {p=1} p {print} p && /;/ {exit}' "$NL"
+              nets=$(awk -v i=" $inst " 'index($0, i) {p=1} p {print} p && /;/ {exit}' "$NL" | grep -oE '\.(X|Y)\([^)]*\)' | sed -E 's/^\.[XY]\((.*)\)$/\1/')
+              for net in $nets; do
+                echo "--- loads and DEF routing for net $net"
+                grep -nF "($net)" "$NL" | head -24
+                grep -A6 -F -- "- $net (" "$RUN_DIR"/final/def/*.def | head -12
+              done
+            done
+          done
+          LL=$(python -c 'import librelane,os; print(os.path.dirname(librelane.__file__))')
+          echo "=== LibreLane CTS options"
+          grep -E 'clock_tree_synthesis|CTS_[A-Z_]+' "$LL/scripts/openroad/cts.tcl"
+          grep -oE '"(CTS|GRT_DESIGN_REPAIR|DESIGN_REPAIR|RSZ|PNR_EXCLUDED|EXTRA_EXCLUDED)_[A-Z_]+"' "$LL/steps/openroad.py" | sort -u
+
       - name: Upload LibreLane implementation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: p2-sky130a-librelane
+          name: p2-sky130a-librelane-w${{ matrix.width }}
           path: |
             asic/openlane/runs/
           if-no-files-found: warn
