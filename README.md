@@ -325,6 +325,7 @@ programmable-timer-and-interrupt-controller/
 │   └── programmable_timer.sv
 ├── tb/
 │   ├── tb_top.sv
+│   ├── tb_gate_top.sv
 │   ├── timer_bind.sv
 │   ├── timer_cov.sv
 │   └── timer_sva.sv
@@ -498,7 +499,7 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
-The Icarus RTL result is a local cross-simulator check; its diagnostic testbench is not yet part of the tracked repository. The gate-level mismatch is recorded transparently and must not be interpreted as a passing gate-level re-simulation.
+The Icarus RTL result is a user-machine cross-simulator check. A new interface-only gate-level trace checker and runner are now tracked (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`); they deliberately check top-level outputs rather than RTL-only internal nets that synthesis may optimize away. The historical WIDTH=8 mismatch remains unresolved, and the new runner still requires the exact mapped WIDTH=32 netlist and standard-cell simulation models from the ASIC flow. It has not yet produced a gate-level PASS.
 
 **Verification evidence**
 
