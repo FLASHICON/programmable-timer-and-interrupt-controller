@@ -124,10 +124,6 @@ jobs:
               done
             done
           done
-          LL=$(python -c 'import librelane,os; print(os.path.dirname(librelane.__file__))')
-          echo "=== LibreLane CTS options"
-          grep -E 'clock_tree_synthesis|CTS_[A-Z_]+' "$LL/scripts/openroad/cts.tcl"
-          grep -oE '"(CTS|GRT_DESIGN_REPAIR|DESIGN_REPAIR|RSZ|PNR_EXCLUDED|EXTRA_EXCLUDED)_[A-Z_]+"' "$LL/steps/openroad.py" | sort -u
 
       - name: Upload LibreLane implementation evidence
         if: always()
