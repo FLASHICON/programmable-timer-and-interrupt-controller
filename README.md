@@ -32,6 +32,7 @@
 [Getting Started](#getting-started) |
 [Verification](#verification) |
 [Synthesis](#synthesis) |
+[ASIC Implementation](#asic-implementation) |
 [Applications](#applications) |
 [FAQ](#faq) |
 [License](#license)
@@ -356,6 +357,15 @@ programmable-timer-and-interrupt-controller/
 ├── logs/
 ├── specification/
 │   └── FROZEN_SPECIFICATION.md
+├── asic/
+│   └── openlane/
+│       └── config.json
+├── physical_design/
+│   └── SKY130A_IMPLEMENTATION.md
+├── .github/
+│   └── workflows/
+│       ├── p2-verification.yml
+│       └── sky130-asic.yml
 ├── REVIEW_REPORT.md
 ├── LICENSE
 └── README.md
@@ -641,6 +651,31 @@ Therefore, the verified result is **generic synthesis PASS**, not completed ASIC
 
 ---
 
+## ASIC Implementation
+
+An automated **SKY130A open-PDK implementation flow** is configured separately from the generic Yosys synthesis flow.
+
+| Item | Configuration |
+|:--|:--|
+| Flow | LibreLane Classic |
+| PDK | SkyWater SKY130A |
+| Standard-cell library | sky130_fd_sc_hd (HD) |
+| RTL top | programmable_timer |
+| Parameter | WIDTH=32 for the initial physical run |
+| Clock port | clk |
+| Initial clock period | 100 ns (10 MHz, provisional assumption) |
+| Automation | GitHub Actions: `.github/workflows/sky130-asic.yml` |
+
+The 100 ns period is an initial engineering assumption to exercise the flow; it is **not** a measured maximum frequency or a timing-closure claim. System-level input/output delays, clock uncertainty, loads, reset recovery/removal assumptions and the operating corner require review before timing sign-off.
+
+The flow provisions a pinned open PDK revision and runs LibreLane in Docker. Its output artifacts must be inspected for technology-mapped netlist, standard-cell area, timing, floorplan, placement, clock-tree synthesis, routing, DRC, LVS and GDS. A queued or completed workflow alone does not establish that these stages passed.
+
+**Current sign-off status:** RTL verification and generic synthesis have prior recorded PASS evidence. SKY130A physical implementation is configured but remains **pending successful run and report review**. WIDTH=8 gate-level comparison remains unresolved (4,128 previously reported mismatches); no gate-level equivalence PASS is claimed. This open-PDK flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
+
+Detailed assumptions and acceptance criteria: [physical_design/SKY130A_IMPLEMENTATION.md](physical_design/SKY130A_IMPLEMENTATION.md). Overall evidence and limitations: [REVIEW_REPORT.md](REVIEW_REPORT.md).
+
+---
+
 ## Design Considerations
 
 | Aspect | Approach |
@@ -758,7 +793,7 @@ flowchart LR
 
 - Add a standard bus wrapper such as APB or AXI-Lite
 
-- Run the design through an RTL-to-GDSII flow (OpenLane)
+- Complete and review the configured SKY130A LibreLane RTL-to-GDS flow, then close timing, DRC/LVS and gate-level verification
 
 ---
 
