@@ -418,6 +418,12 @@ bash synthesis/run_synthesis.sh
 
 ---
 
+## Continuous Integration
+
+GitHub Actions is configured to run the complete regression automatically on pushes to `main`, pull requests targeting `main`, and manual dispatch. The workflow installs Python, Verilator and Yosys, runs `scripts/run_all.sh`, and uploads available logs and synthesis reports as a workflow artifact. A green status is only claimed after the workflow has completed successfully.
+
+---
+
 ## Verification
 
 The testbench configures the timer through its register interface, lets it count, and checks overflow, reload and interrupt behavior. Results are then inspected as waveforms.
