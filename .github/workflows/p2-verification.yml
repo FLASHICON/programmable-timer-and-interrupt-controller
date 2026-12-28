@@ -18,15 +18,27 @@ jobs:
   regression:
     name: Model, lint, simulation, coverage, synthesis and mutation
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install EDA tools
+      - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3 verilator yosys
+          sudo apt-get install -y             autoconf bison build-essential ccache flex git help2man             perl python3 python3-venv zlib1g-dev yosys
+
+      - name: Build the verified Verilator version
+        run: |
+          git clone --depth 1 --branch v5.054 https://github.com/verilator/verilator.git /tmp/verilator
+          cd /tmp/verilator
+          autoconf
+          ./configure
+          make -j2
+          sudo make install
+          hash -r
+          verilator --version
+          verilator_coverage --version
 
       - name: Print tool versions
         run: |
