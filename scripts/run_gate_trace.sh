@@ -25,7 +25,9 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/build"
 
-iverilog -g2012 -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
+# The mapped SKY130 netlist instantiates cells with explicit VPWR/VGND/VNB/VPB
+# connections. The PDK functional models expose these ports when this macro is set.
+iverilog -g2012 -D USE_POWER_PINS -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
   "${model_files[@]}" "$NETLIST" tb/tb_gate_top.sv
 
 run_trace() {
