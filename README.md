@@ -495,7 +495,7 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 |:--|:--|
 | Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors |
 | Icarus gate-level trace comparison (WIDTH=8) | NOT SIGNED OFF — the current diagnostic run reports 4,128 mismatches; root cause remains unresolved |
-| OpenSTA timing analysis | Not run — OpenSTA and a target Liberty/SDC setup are unavailable |
+| SKY130A OpenSTA / physical timing | Initial LibreLane run completed with final setup/hold violation checks reported clean; project-specific SDC rerun is pending review |
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
@@ -669,9 +669,9 @@ An automated **SKY130A open-PDK implementation flow** is configured separately f
 
 The 100 ns period is an initial engineering assumption to exercise the flow; it is **not** a measured maximum frequency or a timing-closure claim. System-level input/output delays, clock uncertainty, loads, reset recovery/removal assumptions and the operating corner require review before timing sign-off.
 
-The flow provisions a pinned open PDK revision and runs LibreLane in Docker. Its output artifacts must be inspected for technology-mapped netlist, standard-cell area, timing, floorplan, placement, clock-tree synthesis, routing, DRC, LVS and GDS. A queued or completed workflow alone does not establish that these stages passed.
+The first WIDTH=32 LibreLane run completed all 81 stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks, while also reporting max-slew warnings and use of generic fallback SDC files. A project-specific provisional SDC is now configured and a fresh run is queued. The workflow also attempts a gate-level trace comparison against the exact mapped netlist and SKY130 cell models.
 
-**Current sign-off status:** RTL verification and generic synthesis have prior recorded PASS evidence. SKY130A physical implementation is configured but remains **pending successful run and report review**. WIDTH=8 gate-level comparison remains unresolved (4,128 previously reported mismatches); no gate-level equivalence PASS is claimed. This open-PDK flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
+**Current sign-off status:** RTL verification and generic synthesis have prior recorded PASS evidence. One SKY130A WIDTH=32 physical run completed with clean reported DRC/LVS/antenna and final setup/hold violation checks, but max-slew warnings remain and its timing used fallback SDC constraints. The project-specific SDC rerun and mapped-netlist gate-level comparison are pending. The historical WIDTH=8 gate-level mismatch (4,128 mismatches) remains unresolved. This open-PDK flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
 
 Detailed assumptions and acceptance criteria: [physical_design/SKY130A_IMPLEMENTATION.md](physical_design/SKY130A_IMPLEMENTATION.md). Overall evidence and limitations: [REVIEW_REPORT.md](REVIEW_REPORT.md).
 
