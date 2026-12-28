@@ -1,0 +1,49 @@
+name: P2 RTL Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p2-verification-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Model, lint, simulation, coverage, synthesis and mutation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install EDA tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 verilator yosys
+
+      - name: Print tool versions
+        run: |
+          python3 --version
+          verilator --version
+          yosys -V
+
+      - name: Run complete P2 regression
+        run: bash scripts/run_all.sh
+
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: p2-verification-evidence
+          path: |
+            logs/
+            synthesis/reports/
+          if-no-files-found: warn
+          retention-days: 30
