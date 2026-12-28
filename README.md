@@ -443,6 +443,19 @@ flowchart LR
 
 All four areas were exercised by the user-run regression at WIDTH=1, 3, 8 and 32. The run reported 40 user covers and 125 native covergroup bins, with zero unhit cover points/bins across the tested widths. RTL code coverage across the four width instances: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%) and toggle 1312/1408 (93.2%).
 
+The directed waveform run completed all four widths with zero errors: 637,884 total cycles and 14,671,332 checks. The full regression reported 30/30 tests passed (846,162 checks).
+
+**Verification evidence**
+
+| Evidence | File |
+|:--|:--|
+| GTKWave waveform (WIDTH=32 signals) | [screenshots/waveform.png](screenshots/waveform.png) |
+| Directed simulation results | [screenshots/simulation.png](screenshots/simulation.png) |
+| Compressed four-width VCD waveform | [evidence/waveforms/p2_wave.vcd.gz](evidence/waveforms/p2_wave.vcd.gz) |
+
+To inspect the saved VCD: `gzip -dc evidence/waveforms/p2_wave.vcd.gz > /tmp/p2_wave.vcd && gtkwave /tmp/p2_wave.vcd`.
+
+
 #### Waveform analysis checklist
 
 | Signal | What to confirm |
@@ -493,6 +506,8 @@ Generic Yosys synthesis results for every supported width:
 | 3 | 368 | 53 | 0 | 0 |
 | 8 | 465 | 73 | 0 | 0 |
 | 32 | 956 | 169 | 0 | 0 |
+
+The Yosys synthesis result screenshot is available at [screenshots/synthesis.png](screenshots/synthesis.png).
 
 These are generic synthesis statistics, not standard-cell area or timing results. No sky130 mapping or static timing analysis is claimed.
 

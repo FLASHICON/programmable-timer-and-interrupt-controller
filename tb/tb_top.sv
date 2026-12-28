@@ -86,6 +86,10 @@ module tb_top;
   trace_runner #(.W(32)) r32 (.done(d[3]), .errors(e[3]), .checks(c[3]), .cycles(y[3]));
   string tag;
   initial begin
+    if ($test$plusargs("WAVE")) begin
+      $dumpfile("build/p2_wave.vcd");
+      $dumpvars(0, tb_top);
+    end
     if (!$value$plusargs("TAG=%s", tag)) tag = "run";
     wait (d == 4'hF);
     #1;
