@@ -76,7 +76,7 @@ Specification note: section 3 makes `rdata` combinational from `addr`, while sec
 | 9 | README cells and username | PASS | No TBD cells; author `dhruvalmistry07` |
 | 10 | `run_all.sh` exits 0 on the user's machine | PASS | `logs/user_final_full_run.log`; later changes to its inputs are a comment, a script path and optional waveform dumping |
 
-Items outside section 5 (not mandatory): gate-level at WIDTH=1 and 3 (NOT RUN), SDF timing simulation (NOT RUN), formal equivalence (NOT RUN), PDK/Liberty and IR-drop warnings (open), historical WIDTH=8 mismatch (not reproducible).
+Items outside section 5 (not mandatory): WIDTH=1 and 3 SKY130A implementation and zero-delay gate-level re-simulation have since completed on the optional `p2-gate-width1-3` branch (workflow run #30); SDF timing simulation (NOT RUN), formal equivalence (NOT RUN), PDK/Liberty and IR-drop warnings (open), historical WIDTH=8 mismatch (exact old netlist/harness not reproducible).
 
 
 ## CI regression (GitHub Actions, 28 December 2026)
@@ -92,7 +92,7 @@ Netlists: `final/nl/programmable_timer.nl.v` for WIDTH=8 and WIDTH=32 (SKY130A H
 | 8 | PASS, 159,453 cycles, 637,812 checks, 0 errors | PASS, 101,638 cycles, 406,552 checks, 0 errors |
 | 32 | PASS, 159,597 cycles, 638,388 checks, 0 errors | PASS, 101,686 cycles, 406,744 checks, 0 errors |
 
-A deliberately corrupted expected value is reported as FAIL. WIDTH=1 and 3: NOT RUN.
+A deliberately corrupted expected value is reported as FAIL. The separate WIDTH=1 and WIDTH=3 results are recorded below.
 
 Causes fixed:
 
@@ -106,6 +106,21 @@ Historical WIDTH=8 result (4,128 mismatches, user-reported): its netlist and har
 
 - `.github/workflows/p2-verification.yml`: runs on push and pull request to main and on manual dispatch.
 - `.github/workflows/sky130-asic.yml`: runs when RTL, constraints, flow or gate-level files change, and on manual dispatch. It now prints signoff metrics and STA checks into the job log.
+
+## Additional SKY130A implementation (WIDTH=1 and 3)
+
+Optional experiment on branch `p2-gate-width1-3`, commit `dd208dd9a195796f77d5e965dfac33f596314ac5`. GitHub Actions workflow run #30: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52321669252
+
+| Result | WIDTH=1 | WIDTH=3 |
+|:--|:--|:--|
+| Gate-level directed trace | PASS, 159,411 cycles, 637,644 checks, 0 errors | PASS, 159,423 cycles, 637,692 checks, 0 errors |
+| Gate-level random trace | PASS, 100,648 cycles, 402,592 checks, 0 errors | PASS, 101,314 cycles, 405,256 checks, 0 errors |
+| Setup slack at provisional 100 ns clock | +83.875 ns | +84.726 ns |
+| Setup / hold violations | 0 / 0 | 0 / 0 |
+| DRC / LVS / antenna violations | 0 / 0 / 0 | 0 / 0 / 0 |
+| Final standard-cell instances | 1,163 | 1,330 |
+
+Both jobs also passed the workflow's sign-off metric and electrical-violation context steps, and uploaded their implementation artifacts. The timing metrics report 35 unannotated nets per corner; therefore these slack values are not fully annotated timing sign-off. The gate-level tests use zero-delay functional SKY130 cell models and are not SDF timing simulations or formal equivalence proofs. This optional branch experiment does not alter the main-branch acceptance baseline.
 
 ## SKY130A implementation (WIDTH=8 and 32)
 
