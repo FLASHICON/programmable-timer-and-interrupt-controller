@@ -9,8 +9,15 @@ module tb_gate_top;
   wire [31:0] rdata;
   wire overflow_event, compare_event, irq;
 
+  // The physical-design netlist exposes explicit SKY130 power ports.
+  // Drive them to their functional simulation rails; otherwise every
+  // power-aware standard-cell model can propagate X into the design.
+  supply1 VPWR;
+  supply0 VGND;
+
   programmable_timer dut (
     .clk(clk), .rst_n(rst_n), .we(we), .re(re), .addr(addr), .wdata(wdata),
+    .VPWR(VPWR), .VGND(VGND),
     .rdata(rdata), .overflow_event(overflow_event), .compare_event(compare_event), .irq(irq)
   );
 
@@ -45,7 +52,7 @@ module tb_gate_top;
       if (n != 1) begin
         if (!$feof(sf)) $fatal(1, "Malformed stimulus trace at cycle %0d", cycles);
       end else begin
-        n = $fscanf(ef, "%h %h %h %h %h %h %h %h %h %h %h\\n",
+        n = $fscanf(ef, "%h %h %h %h %h %h %h %h %h %h %h\n",
           e_rdata, e_reg[0], e_reg[1], e_reg[2], e_reg[3], e_reg[4],
           e_reg[5], e_reg[6], e_reg[7], e_reg[8], e_flags);
         if (n != 11) $fatal(1, "Expected trace format/length mismatch at cycle %0d", cycles);
