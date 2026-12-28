@@ -36,36 +36,58 @@ Source evidence: `logs/user_final_full_run.log`, `logs/user_coverage_report.txt`
 
 These are generic Yosys cell counts, not foundry standard-cell area.
 
-## Cross-simulator evidence and open issue
+## CI regression (GitHub Actions, 28 December 2026)
 
-- Icarus RTL comparison at WIDTH=8: PASS, 159,453 cycles, 3,507,966 checks, zero errors (user-reported local result).
-- Icarus gate-level comparison at WIDTH=8: NOT SIGNED OFF. A prior diagnostic run reported 4,128 mismatches. The root cause and corrected rerun are not present in this repository. The diagnostic testbench and exact netlist used for that comparison are not tracked, so the mismatch cannot responsibly be attributed to a specific RTL or synthesis defect from repository evidence alone.
-- No gate-level equivalence PASS is claimed.
+`bash scripts/run_all.sh`: PASS. Model 30/30 tests (846,162 checks), model mutation 22/22, lint clean for WIDTH 1/3/8/32, directed and two random RTL traces PASS, 40 cover points and 125 covergroup bins with none unhit, line/branch/expression coverage 100%, toggle 93.2%, RTL mutation 36/36 non-equivalent killed (2/2 equivalent survivors), Yosys synthesis with no latches or warnings.
+
+## Gate-level re-simulation
+
+Netlists: `final/nl/programmable_timer.nl.v` for WIDTH=8 and WIDTH=32 (SKY130A HD), functional cell models, Icarus Verilog 12. Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013
+
+| WIDTH | Directed | Random (seed 8675309) |
+|---:|:--|:--|
+| 8 | PASS, 159,453 cycles, 637,812 checks, 0 errors | PASS, 101,638 cycles, 406,552 checks, 0 errors |
+| 32 | PASS, 159,597 cycles, 638,388 checks, 0 errors | PASS, 101,686 cycles, 406,744 checks, 0 errors |
+
+A deliberately corrupted expected value is reported as FAIL. WIDTH=1 and 3: NOT RUN.
+
+Causes fixed:
+
+1. The testbench connected `VPWR`/`VGND` to the `nl` netlist, which has no power ports, so elaboration failed.
+2. The cell models were compiled without `FUNCTIONAL`, so sequential outputs stayed unknown (X). The CI job repeats the run without it: 487,182 errors (WIDTH=8) and 487,686 (WIDTH=32), against 0 with it.
+3. The reset pulse and post-edge sample time were adjusted for the flip-flop model delay.
+
+Historical WIDTH=8 result (4,128 mismatches, user-reported): its netlist and harness are not tracked, so that exact count has not been reproduced and its cause is not established. The current WIDTH=8 netlist passes.
 
 ## Automated repository verification
 
-Workflows: `.github/workflows/p2-verification.yml` (RTL verification) and `.github/workflows/sky130-asic.yml` (SKY130A implementation).
+- `.github/workflows/p2-verification.yml`: runs on push and pull request to main and on manual dispatch.
+- `.github/workflows/sky130-asic.yml`: runs when RTL, constraints, flow or gate-level files change, and on manual dispatch. It now prints signoff metrics and STA checks into the job log.
 
-- Triggers: push to main, pull request to main, and manual dispatch.
-- Installs Python, Yosys and a source build of Verilator v5.054.
-- Runs `bash scripts/run_all.sh` and uploads logs and synthesis reports.
-- The latest RTL CI run (commit `39ec480`) is building Verilator 5.054; the full regression has not started yet.
-- A first SKY130A WIDTH=32 run completed all 81 LibreLane stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks, but also max-slew warnings and generic fallback SDC usage.
-- A project-specific provisional SDC and mapped-netlist gate-level regression have been added. The updated ASIC run is queued; its SDC timing and gate-level results are not yet verified.
+## SKY130A implementation (WIDTH=8 and 32)
 
-## ASIC implementation and timing sign-off
+LibreLane 3.1.1, PDK `18519922fbe66f4bb44388c662ab9bb1daa19f53`, project SDC. Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013
 
-Partially completed; final sign-off remains open:
+| Check | WIDTH=8 | WIDTH=32 |
+|:--|:--|:--|
+| Setup, worst slack at 100 ns | PASS, +84.84 ns | PASS, +83.88 ns |
+| Hold, worst slack | PASS, +0.125 ns | PASS, +0.108 ns |
+| DRC, LVS, antenna | PASS | PASS |
+| Max slew / capacitance, nine corners | PASS | PASS |
+| Max fanout (limit 8) | FAIL, `clkbuf_0_clk/X` drives 16 | FAIL, `clkbuf_0_clk/X` drives 16 |
 
-- Target selected: SkyWater SKY130A for an open-source reference implementation, with the `sky130_fd_sc_hd` standard-cell library. The LibreLane workflow pins PDK revision `18519922fbe66f4bb44388c662ab9bb1daa19f53` and provisions it through Ciel; see `physical_design/SKY130A_IMPLEMENTATION.md`.
-- The implementation config uses a provisional 100 ns (10 MHz) clock period. A project-specific provisional SDC now defines a 1 ns uncertainty, 5 ns input/output budgets and 5 fF output loads. These are explicit block-level assumptions, not approved system constraints; operating-corner and reset recovery/removal review remain outstanding.
-- One successful SKY130A flow run completed technology mapping, floorplan, placement, CTS, routing and GDS generation; its logs report clean DRC, LVS, antenna and final setup/hold violation checks. Max-slew warnings were present, and this run used fallback SDC constraints. The exact mapped netlist, area and detailed timing reports still need artifact review from the run.
-- The fresh run using the committed project-specific SDC and gate-level checker has not yet completed.
-- FPGA implementation is not applicable without a specified target board and constraints.
-- No public EDA Playground run URL is recorded.
+History of the WIDTH=32 violations:
+
+- Design-repair margins and a fanout limit reduced slew violations from 87 to 2 and capacitance violations from 9 to 1.
+- The last ones were on net `_0364_`: a `sky130_fd_sc_hd__nor4_1` driving about 95 µm of routing to one load ([run](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52295110607)). Excluding `nor4_1` removed them.
+- The fanout limit of 8 was added by this project. The clock-tree root exceeds it by construction of the tree; it is reported, not waived.
+
+Other flow warnings, not resolved: duplicate Liberty library/cell load warnings from the PDK I/O libraries (STA-1140, STA-1171, ORD-2056), no `VSRC_LOC_FILES` for IR-drop analysis, and no wire-length threshold set.
+
+Not done: review of clock period, I/O budgets and operating corner against a real system; reset recovery/removal review; SDF timing simulation; formal equivalence.
 
 ## Completion statement
 
 The repository contains a parameterized synthesizable RTL implementation, a frozen specification, a Python reference model, a multi-width self-checking testbench, assertions and coverage, mutation testing, generic Yosys synthesis scripts and reports, waveform evidence, and a one-command regression runner.
 
-The verified scope includes the previously recorded RTL verification and generic synthesis, plus one completed SKY130A physical-flow run with reported DRC/LVS/antenna and final setup/hold checks. The project is **not fully signed off**: current RTL CI, the SDC-constrained physical rerun, gate-level trace comparison, max-slew warning disposition, artifact review and historical WIDTH=8 mismatch resolution remain open. Do not claim 100% completion, production ASIC sign-off, timing closure, or gate-level equivalence until these items are closed with reproducible evidence.
+RTL verification, generic synthesis, the SKY130A flow and WIDTH=8/32 gate-level re-simulation have passing evidence. The project is **not fully signed off**: the clock-root fanout violation remains and the constraints are provisional.

@@ -493,13 +493,16 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 
 | Check | Result |
 |:--|:--|
-| Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors |
-| Icarus gate-level trace comparison (WIDTH=8) | NOT SIGNED OFF — the current diagnostic run reports 4,128 mismatches; root cause remains unresolved |
-| SKY130A OpenSTA / physical timing | Initial LibreLane run completed with final setup/hold violation checks reported clean; project-specific SDC rerun is pending review |
+| Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors (user-machine run) |
+| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=32) | PASS — directed 159,597 and random 101,686 cycles, 0 errors ([CI run](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013)) |
+| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=8) | PASS — directed 159,453 and random 101,638 cycles, 0 errors (same run) |
+| Icarus gate-level comparison (WIDTH=1, 3) | NOT RUN |
+| SKY130A timing, DRC, LVS, antenna (WIDTH=8 and 32) | No setup/hold violations; DRC, LVS and antenna clean |
+| SKY130A electrical rules (WIDTH=8 and 32) | No slew or capacitance violations; 1 fanout violation at the clock-tree root |
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
-The Icarus RTL result is a user-machine cross-simulator check. A new interface-only gate-level trace checker and runner are now tracked (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`); they deliberately check top-level outputs rather than RTL-only internal nets that synthesis may optimize away. The historical WIDTH=8 mismatch remains unresolved, and the new runner still requires the exact mapped WIDTH=32 netlist and standard-cell simulation models from the ASIC flow. It has not yet produced a gate-level PASS.
+The gate-level check (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`) compares only top-level outputs against the Python reference model, using zero-delay functional cell models. It is not a timing (SDF) simulation or a formal equivalence proof.
 
 **Verification evidence**
 
@@ -644,11 +647,10 @@ This produces a Graphviz DOT file and an SVG schematic of the generic synthesize
 - **Latch check:** PASS; zero latches reported for all four widths.
 - **Warning check:** PASS; zero Yosys warnings reported for all four widths.
 - **Generic netlist export:** performed by the synthesis script for all four widths.
-- **Gate-level re-simulation:** NOT SIGNED OFF. The current WIDTH=8 Icarus trace comparison reports 4,128 mismatches; the root cause has not yet been resolved. A successful generic synthesis run does not by itself prove gate-level simulation equivalence.
-- **Technology mapping and physical area:** not measured; no target standard-cell Liberty library is used in this generic flow.
-- **Static timing analysis:** not run; OpenSTA and a target Liberty/SDC setup are unavailable.
+- **Gate-level re-simulation:** the generic netlists are not re-simulated. The SKY130A-mapped netlists pass with zero errors for WIDTH=8 and 32 (see [ASIC Implementation](#asic-implementation)).
+- **Technology mapping, physical area and timing:** outside this generic flow; see the SKY130A flow below.
 
-Therefore, the verified result is **generic synthesis PASS**, not completed ASIC physical-design or gate-level sign-off. No standard-cell area, timing, or timing-closure result is claimed.
+The result of this section is **generic synthesis PASS** only.
 
 ---
 
@@ -662,16 +664,33 @@ An automated **SKY130A open-PDK implementation flow** is configured separately f
 | PDK | SkyWater SKY130A |
 | Standard-cell library | sky130_fd_sc_hd (HD) |
 | RTL top | programmable_timer |
-| Parameter | WIDTH=32 for the initial physical run |
+| Parameter | WIDTH=32 and WIDTH=8 |
 | Clock port | clk |
 | Initial clock period | 100 ns (10 MHz, provisional assumption) |
 | Automation | GitHub Actions: `.github/workflows/sky130-asic.yml` |
 
 The 100 ns period is an initial engineering assumption to exercise the flow; it is **not** a measured maximum frequency or a timing-closure claim. System-level input/output delays, clock uncertainty, loads, reset recovery/removal assumptions and the operating corner require review before timing sign-off.
 
-The first WIDTH=32 LibreLane run completed all 81 stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks, while also reporting max-slew warnings and use of generic fallback SDC files. A project-specific provisional SDC is now configured and a fresh run is queued. The workflow also attempts a gate-level trace comparison against the exact mapped netlist and SKY130 cell models.
+#### Measured results
 
-**Current sign-off status:** RTL verification and generic synthesis have prior recorded PASS evidence. One SKY130A WIDTH=32 physical run completed with clean reported DRC/LVS/antenna and final setup/hold violation checks, but max-slew warnings remain and its timing used fallback SDC constraints. The project-specific SDC rerun and mapped-netlist gate-level comparison are pending. The historical WIDTH=8 gate-level mismatch (4,128 mismatches) remains unresolved. This open-PDK flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
+Source: [CI run 52299765013](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013).
+
+| Metric | WIDTH=8 | WIDTH=32 |
+|:--|--:|--:|
+| Standard cells (excluding fill cells) | 902 | 2,056 |
+| Flip-flops | 73 | 169 |
+| Standard-cell area (µm²) | 7,347 | 17,081 |
+| Die area (µm²) | 16,646 | 35,135 |
+| Utilization | 58.5% | 59.2% |
+| Worst setup slack at 100 ns clock (ns) | +84.84 | +83.88 |
+| Worst hold slack (ns) | +0.125 | +0.108 |
+| DRC (Magic, KLayout, routing) / LVS / antenna | 0 / 0 / 0 | 0 / 0 / 0 |
+| Max slew / capacitance violations | 0 / 0 | 0 / 0 |
+| Max fanout violations | 1 | 1 |
+
+The remaining fanout violation is the clock-tree root buffer (`clkbuf_0_clk`), which drives 16 clock buffers against the project's limit of 8. Its slew and capacitance are within limits.
+
+**Current sign-off status:** the flow completes and the mapped netlists match the reference model in simulation. It is **not** signed off: the fanout violation is open, and the clock period, I/O delays, loads and fanout limit are provisional. This open-PDK educational flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
 
 Detailed assumptions and acceptance criteria: [physical_design/SKY130A_IMPLEMENTATION.md](physical_design/SKY130A_IMPLEMENTATION.md). Overall evidence and limitations: [REVIEW_REPORT.md](REVIEW_REPORT.md).
 
@@ -794,7 +813,7 @@ flowchart LR
 
 - Add a standard bus wrapper such as APB or AXI-Lite
 
-- Complete and review the configured SKY130A LibreLane RTL-to-GDS flow, then close timing, DRC/LVS and gate-level verification
+- Resolve the clock-tree root fanout violation and review the timing constraints at system level
 
 ---
 

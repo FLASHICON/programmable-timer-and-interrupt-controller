@@ -9,7 +9,7 @@ Status: open-source reference target configured; physical-design sign-off is not
 - RTL top: `programmable_timer`.
 - RTL source: `rtl/programmable_timer.sv`.
 - Frozen behavior: `specification/FROZEN_SPECIFICATION.md`.
-- Initial physical implementation parameter: WIDTH=32.
+- Physical implementation parameters: WIDTH=32 and WIDTH=8.
 - Generic synthesis remains separately recorded for WIDTH=1, 3, 8 and 32.
 
 This is an educational/reproducible open-PDK implementation target. It is not evidence of access to, compatibility with, or sign-off for any proprietary NVIDIA, Intel, AMD, or other foundry process.
@@ -21,14 +21,14 @@ The configuration uses a provisional 100 ns clock period (10 MHz) on `clk` to ma
 ## Reproducible flow
 
 - Configuration: `asic/openlane/config.json`.
-- Provisional block SDC: `asic/openlane/constraints.sdc` (100 ns clock, 1 ns uncertainty, 5 ns input/output budgets and 5 fF output loads; assumptions pending system-level review).
+- Provisional block SDC: `asic/openlane/constraints.sdc` (100 ns clock, 1 ns uncertainty, 5 ns input/output budgets, 5 fF output loads and a fanout limit of 8; assumptions pending system-level review).
 - Workflow: `.github/workflows/sky130-asic.yml`.
 - Flow engine: LibreLane Classic, pinned to 3.1.1.
 - PDK revision: `18519922fbe66f4bb44388c662ab9bb1daa19f53`.
 - PDK enablement: Ciel.
 - Containerized EDA tools: Dockerized LibreLane invocation.
 
-The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a Docker container with TTY allocation disabled for non-interactive GitHub Actions. The first completed WIDTH=32 run finished all 81 LibreLane stages; its logs report clean DRC, LVS, antenna, and final setup/hold violation checks. The flow emitted warnings for max slew and used generic fallback SDC files because project-specific PNR/signoff SDC files were not yet configured. A project-specific provisional SDC has now been added and is being exercised in a fresh run. The new workflow also locates the mapped netlist and attempts interface-level gate re-simulation against SKY130 cell models.
+The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a Docker container with TTY allocation disabled for non-interactive GitHub Actions. The flow uses the project SDC for PnR and signoff, then re-simulates `final/nl` against the SKY130 functional cell models. Design-repair margins (40%), a post-global-route repair pass and a fanout limit of 8 are set to reduce electrical-rule violations, and `sky130_fd_sc_hd__nor4_1` is excluded because it could not drive its routed net within library limits.
 
 ## Required evidence before sign-off
 
@@ -42,18 +42,17 @@ The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a 
 
 The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integration-level reset synchronization and recovery/removal assumptions must be reviewed before treating this as a production macro.
 
-## Existing open issue
+## Current status (WIDTH=8 and 32)
 
-A previous WIDTH=8 Icarus gate-level comparison reported 4,128 mismatches. The exact old netlist and its comparison harness are not available in the repository, so that historical result's root cause is not established. A new interface-only gate trace testbench (`tb/tb_gate_top.sv`) and runner (`scripts/run_gate_trace.sh`) have now been committed. This avoids probing RTL-only internal signals that synthesis may optimize away. The runner requires the actual mapped WIDTH=32 netlist and its standard-cell Verilog models; no gate-level PASS is claimed until it is run against the exact flow output.
+Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013
 
-## Current blockers and status
-
-- One WIDTH=32 SKY130A implementation completed all 81 LibreLane stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks. Max-slew warnings remain, and the run used generic fallback SDC constraints.
-- A project-specific provisional SDC has been committed and is being exercised by a fresh physical run. Its timing and electrical-rule results are not yet verified.
-- The latest ASIC workflow includes a gate-level trace comparison against the mapped WIDTH=32 netlist and SKY130 standard-cell models. That step has not yet produced a verified PASS.
-- The historical WIDTH=8 gate-level comparison still has 4,128 unexplained mismatches; its exact old netlist and harness are unavailable, so it cannot be closed by assumption.
-- The 100 ns clock period and IO budgets are provisional block-level assumptions. System-level timing, operating-corner, reset recovery/removal and electrical constraints require review.
-- This open-PDK educational flow is not proprietary commercial-foundry or product-level sign-off.
+- Setup and hold: no violations.
+- DRC, LVS, antenna: clean.
+- Max slew and capacitance: no violations in any of the nine corners.
+- Gate-level re-simulation: PASS, 0 errors (directed and random).
+- Open: 1 max-fanout violation at the clock-tree root (16 loads, limit 8).
+- Provisional: 100 ns clock, I/O budgets, loads, fanout limit and corners need system-level review, as does reset recovery/removal.
+- The historical WIDTH=8 comparison (4,128 mismatches) cannot be reproduced exactly because its netlist and harness are not tracked.
 
 ## Sign-off policy
 
