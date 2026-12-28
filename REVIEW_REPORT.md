@@ -55,10 +55,10 @@ Workflow: `.github/workflows/p2-verification.yml`.
 
 Not completed / not evidenced:
 
-- No target process design kit (PDK) or foundry standard-cell library is checked in.
-- No target Liberty timing model and SDC constraints are provided.
-- No technology-mapped standard-cell netlist, cell area, power estimate, or OpenSTA timing report is available.
-- No floorplan, placement, clock-tree synthesis, routing, DRC/LVS, or GDSII result is available.
+- Target selected: SkyWater SKY130A for an open-source reference implementation. The PDK itself is not installed or pinned in this repository; see `physical_design/SKY130A_IMPLEMENTATION.md`.
+- No selected SKY130A library variant/corner, matching Liberty timing model, or reviewed SDC constraints are provided. The frozen specification does not define a clock period or integration timing budget.
+- No SKY130A technology-mapped standard-cell netlist, standard-cell area, power estimate, or OpenSTA timing report is available.
+- No SKY130A floorplan, placement, clock-tree synthesis, routing, DRC/LVS, or GDSII result is available.
 - FPGA implementation is not applicable without a specified target board and constraints.
 - No public EDA Playground run URL is recorded.
 
@@ -66,4 +66,4 @@ Not completed / not evidenced:
 
 The repository contains a parameterized synthesizable RTL implementation, a frozen specification, a Python reference model, a multi-width self-checking testbench, assertions and coverage, mutation testing, generic Yosys synthesis scripts and reports, waveform evidence, and a one-command regression runner.
 
-The verified scope is **RTL verification and generic synthesis**. The project is **not fully signed off as a technology-mapped ASIC implementation**. Gate-level mismatch resolution and target-library physical/timing implementation remain open. Do not claim 100% completion, ASIC sign-off, timing closure, or gate-level equivalence until those items are closed with reproducible evidence.
+The verified scope is **RTL verification and generic synthesis**. The project is **not fully signed off as a technology-mapped ASIC implementation**. Gate-level mismatch resolution and SKY130A target-library physical/timing implementation remain open. Do not claim 100% completion, ASIC sign-off, timing closure, or gate-level equivalence until those items are closed with reproducible evidence.
