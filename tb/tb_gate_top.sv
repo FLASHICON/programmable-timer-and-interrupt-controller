@@ -9,15 +9,18 @@ module tb_gate_top;
   wire [31:0] rdata;
   wire overflow_event, compare_event, irq;
 
-  // The physical-design netlist exposes explicit SKY130 power ports.
-  // Drive them to their functional simulation rails; otherwise every
-  // power-aware standard-cell model can propagate X into the design.
+  // LibreLane's final/nl netlist has no power ports (final/pnl has them).
+  // Define USE_POWER_PINS only when simulating a powered netlist.
+`ifdef USE_POWER_PINS
   supply1 VPWR;
   supply0 VGND;
+`endif
 
   programmable_timer dut (
     .clk(clk), .rst_n(rst_n), .we(we), .re(re), .addr(addr), .wdata(wdata),
+`ifdef USE_POWER_PINS
     .VPWR(VPWR), .VGND(VGND),
+`endif
     .rdata(rdata), .overflow_event(overflow_event), .compare_event(compare_event), .irq(irq)
   );
 
@@ -45,8 +48,9 @@ module tb_gate_top;
     ef = $fopen(exp_name, "r");
     if (sf == 0 || ef == 0) $fatal(1, "Cannot open trace files: %s / %s", stim_name, exp_name);
 
+    // Hold reset longer than the flip-flop model delay (UNIT_DELAY = 1).
     #1 rst_n = 1'b0;
-    #1 rst_n = 1'b1;
+    #3 rst_n = 1'b1;
     while (!$feof(sf)) begin
       n = $fscanf(sf, "%h\n", sw);
       if (n != 1) begin
@@ -63,7 +67,7 @@ module tb_gate_top;
         checks++;
         if (rdata !== e_rdata) mismatch("rdata", rdata, e_rdata);
 
-        @(posedge clk); #1;
+        @(posedge clk); #2;  // flip-flop outputs change UNIT_DELAY after the edge
         checks += 3;
         if (overflow_event !== e_flags[2]) mismatch("overflow_event", {31'd0, overflow_event}, {31'd0, e_flags[2]});
         if (compare_event !== e_flags[1]) mismatch("compare_event", {31'd0, compare_event}, {31'd0, e_flags[1]});

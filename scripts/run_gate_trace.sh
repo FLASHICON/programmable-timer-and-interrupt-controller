@@ -25,9 +25,12 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/build"
 
-# The mapped SKY130 netlist instantiates cells with explicit VPWR/VGND/VNB/VPB
-# connections. The PDK functional models expose these ports when this macro is set.
-iverilog -g2012 -D USE_POWER_PINS -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
+# FUNCTIONAL selects the zero-delay SKY130 models. Without it the flip-flop models
+# depend on timing-check delayed signals that Icarus does not drive, giving X.
+# UNIT_DELAY is referenced by the sequential functional models.
+# For a powered (final/pnl) netlist, set GATE_DEFINES="-D USE_POWER_PINS".
+read -r -a extra_defines <<< "${GATE_DEFINES:-}"
+iverilog -g2012 -D FUNCTIONAL '-DUNIT_DELAY=#1' "${extra_defines[@]}" -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
   "${model_files[@]}" "$NETLIST" tb/tb_gate_top.sv
 
 run_trace() {
@@ -38,9 +41,22 @@ run_trace() {
   python3 scripts/gen_trace.py --kind "$kind" --seed "$seed" --cycles "32:$cycles" --prefix "$prefix"
   local log="$WORK/${kind}.log"
   vvp "$WORK/build/gate_sim.vvp" +TRACE="$prefix" | tee "$log"
-  grep -q '^GATE_RESULT PASS ' "$log"
+  # Require a PASS line that covers every stimulus cycle with zero errors.
+  local expected
+  expected=$(wc -l < "${prefix}_w32.stim")
+  grep -Eq "^GATE_RESULT PASS cycles=${expected} checks=[0-9]+ errors=0$" "$log"
 }
 
 run_trace directed 1 1
 run_trace random 8675309 100000
+
+# Negative control: a corrupted expected trace must be reported as FAIL.
+sed '10s/^[0-9a-f]*/deadbeef/' "$WORK/directed_w32.exp" > "$WORK/neg_w32.exp"
+cp "$WORK/directed_w32.stim" "$WORK/neg_w32.stim"
+if vvp "$WORK/build/gate_sim.vvp" +TRACE="$WORK/neg" > "$WORK/neg.log" 2>&1 ||
+   ! grep -q '^GATE_RESULT FAIL ' "$WORK/neg.log"; then
+  echo "ERROR: checker did not detect a corrupted expected trace" >&2
+  exit 1
+fi
+echo "GATE_NEGATIVE_CONTROL: corrupted trace detected"
 echo "GATE_LEVEL_TRACE: ALL CHECKS PASSED"

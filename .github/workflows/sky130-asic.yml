@@ -9,12 +9,18 @@ on:
       - ".github/workflows/sky130-asic.yml"
       - "tb/tb_gate_top.sv"
       - "scripts/run_gate_trace.sh"
+      - "scripts/gen_trace.py"
+      - "model/ref_model.py"
   pull_request:
     branches: [main]
     paths:
       - "rtl/**"
       - "asic/openlane/**"
       - ".github/workflows/sky130-asic.yml"
+      - "tb/tb_gate_top.sv"
+      - "scripts/run_gate_trace.sh"
+      - "scripts/gen_trace.py"
+      - "model/ref_model.py"
   workflow_dispatch:
 
 permissions:
@@ -63,14 +69,8 @@ jobs:
         run: |
           RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
           PDK_ROOT="$HOME/.ciel/ciel/sky130/versions/18519922fbe66f4bb44388c662ab9bb1daa19f53/sky130A"
-          NETLIST=""
-          while IFS= read -r -d '' candidate; do
-            if grep -q 'module programmable_timer' "$candidate" && grep -q 'sky130_fd_sc_hd__' "$candidate"; then
-              NETLIST="$candidate"
-              break
-            fi
-          done < <(find "$RUN_DIR" -type f -name '*.v' -print0)
-          test -n "$NETLIST"
+          NETLIST="$RUN_DIR/final/nl/programmable_timer.nl.v"
+          test -f "$NETLIST"
           CELL_DIR="$PDK_ROOT/libs.ref/sky130_fd_sc_hd/verilog"
           CELL_MODELS="$CELL_DIR/primitives.v $CELL_DIR/sky130_fd_sc_hd.v"
           test -f "$CELL_DIR/primitives.v"
@@ -78,6 +78,20 @@ jobs:
           echo "Using mapped netlist: $NETLIST"
           echo "Using cell models: $CELL_MODELS"
           NETLIST="$NETLIST" CELL_MODELS="$CELL_MODELS" bash scripts/run_gate_trace.sh
+
+      - name: Print signoff metrics and timing reports
+        if: always()
+        run: |
+          RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
+          if [ -f "$RUN_DIR/final/metrics.json" ]; then
+            python3 -c 'import json,sys,re; m=json.load(open(sys.argv[1])); [print("METRIC", k, v) for k,v in sorted(m.items()) if re.search(r"timing|violation|drc|lvs|antenna|area|utilization|instance__count|wirelength|power__total|xor|disconnected|unmapped|latch|lint", k)]' "$RUN_DIR/final/metrics.json"
+          else
+            echo "metrics.json not produced"
+          fi
+          find "$RUN_DIR" -path '*stapostpnr*' -name checks.rpt -print0 | sort -z | while IFS= read -r -d '' f; do
+            echo "=== $f"
+            grep -E -A25 'max (slew|capacitance|fanout)' "$f" | head -60 || true
+          done
 
       - name: Upload LibreLane implementation evidence
         if: always()
