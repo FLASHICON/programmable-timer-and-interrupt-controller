@@ -44,13 +44,13 @@ The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integrat
 
 ## Current status (WIDTH=8 and 32)
 
-Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013
+Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52304739575
 
 - Setup and hold: no violations.
 - DRC, LVS, antenna: clean.
 - Max slew and capacitance: no violations in any of the nine corners.
 - Gate-level re-simulation: PASS, 0 errors (directed and random).
-- Open: 1 max-fanout violation at the clock-tree root (16 loads, limit 8).
+- Max fanout (limit 8): no violations; the clock trunk is buffered every 60 µm.
 - Provisional: 100 ns clock, I/O budgets, loads, fanout limit and corners need system-level review, as does reset recovery/removal.
 - The historical WIDTH=8 comparison (4,128 mismatches) cannot be reproduced exactly because its netlist and harness are not tracked.
 

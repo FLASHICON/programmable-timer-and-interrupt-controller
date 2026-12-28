@@ -494,11 +494,11 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 | Check | Result |
 |:--|:--|
 | Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors (user-machine run) |
-| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=32) | PASS — directed 159,597 and random 101,686 cycles, 0 errors ([CI run](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013)) |
+| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=32) | PASS — directed 159,597 and random 101,686 cycles, 0 errors ([CI run](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52304739575)) |
 | Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=8) | PASS — directed 159,453 and random 101,638 cycles, 0 errors (same run) |
 | Icarus gate-level comparison (WIDTH=1, 3) | NOT RUN |
 | SKY130A timing, DRC, LVS, antenna (WIDTH=8 and 32) | No setup/hold violations; DRC, LVS and antenna clean |
-| SKY130A electrical rules (WIDTH=8 and 32) | No slew or capacitance violations; 1 fanout violation at the clock-tree root |
+| SKY130A electrical rules (WIDTH=8 and 32) | No slew, capacitance or fanout violations |
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
@@ -673,24 +673,22 @@ The 100 ns period is an initial engineering assumption to exercise the flow; it 
 
 #### Measured results
 
-Source: [CI run 52299765013](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52299765013).
+Source: [CI run 52304739575](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52304739575).
 
 | Metric | WIDTH=8 | WIDTH=32 |
 |:--|--:|--:|
-| Standard cells (excluding fill cells) | 902 | 2,056 |
+| Standard cells (excluding fill cells) | 910 | 2,059 |
 | Flip-flops | 73 | 169 |
-| Standard-cell area (µm²) | 7,347 | 17,081 |
+| Standard-cell area (µm²) | 7,547 | 16,844 |
 | Die area (µm²) | 16,646 | 35,135 |
-| Utilization | 58.5% | 59.2% |
-| Worst setup slack at 100 ns clock (ns) | +84.84 | +83.88 |
-| Worst hold slack (ns) | +0.125 | +0.108 |
+| Utilization | 60.0% | 58.4% |
+| Worst setup slack at 100 ns clock (ns) | +84.85 | +83.86 |
+| Worst hold slack (ns) | +0.127 | +0.104 |
 | DRC (Magic, KLayout, routing) / LVS / antenna | 0 / 0 / 0 | 0 / 0 / 0 |
 | Max slew / capacitance violations | 0 / 0 | 0 / 0 |
-| Max fanout violations | 1 | 1 |
+| Max fanout violations (limit 8) | 0 | 0 |
 
-The remaining fanout violation is the clock-tree root buffer (`clkbuf_0_clk`), which drives 16 clock buffers against the project's limit of 8. Its slew and capacitance are within limits.
-
-**Current sign-off status:** the flow completes and the mapped netlists match the reference model in simulation. It is **not** signed off: the fanout violation is open, and the clock period, I/O delays, loads and fanout limit are provisional. This open-PDK educational flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
+**Current sign-off status:** the flow completes and the mapped netlists match the reference model in simulation. It is **not** foundry or product sign-off: the clock period, I/O delays, loads and fanout limit are provisional. This open-PDK educational flow is not proprietary NVIDIA, Intel, AMD or foundry sign-off.
 
 Detailed assumptions and acceptance criteria: [physical_design/SKY130A_IMPLEMENTATION.md](physical_design/SKY130A_IMPLEMENTATION.md). Overall evidence and limitations: [REVIEW_REPORT.md](REVIEW_REPORT.md).
 
@@ -813,7 +811,7 @@ flowchart LR
 
 - Add a standard bus wrapper such as APB or AXI-Lite
 
-- Resolve the clock-tree root fanout violation and review the timing constraints at system level
+- Review the timing constraints at system level and add delay-annotated (SDF) simulation
 
 ---
 
