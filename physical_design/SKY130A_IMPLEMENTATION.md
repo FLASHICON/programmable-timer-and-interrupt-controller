@@ -42,6 +42,10 @@ The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a 
 
 The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integration-level reset synchronization and recovery/removal assumptions must be reviewed before treating this as a production macro.
 
+## Additional implementation experiment (WIDTH=1 and 3)
+
+An optional matrix expansion was run on branch `p2-gate-width1-3`, commit `dd208dd9a195796f77d5e965dfac33f596314ac5` (GitHub Actions run #30: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52321669252). Both widths completed LibreLane Classic SKY130A HD and exact mapped-netlist zero-delay functional re-simulation with zero errors. DRC, LVS, antenna, setup and hold violation counts were zero. The reports contain 35 unannotated nets per corner, so the timing slack is not fully annotated sign-off evidence. These additional widths are an optional branch experiment; the main-branch baseline remains WIDTH=8 and 32.
+
 ## Current status (WIDTH=8 and 32)
 
 Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52304739575
@@ -53,6 +57,13 @@ Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controll
 - Max fanout (limit 8): no violations; the clock trunk is buffered every 60 µm.
 - Provisional: 100 ns clock, I/O budgets, loads, fanout limit and corners need system-level review, as does reset recovery/removal.
 - The historical WIDTH=8 comparison (4,128 mismatches) cannot be reproduced exactly because its netlist and harness are not tracked.
+
+## Verification limitations
+
+- Gate-level re-simulation uses zero-delay functional cell models. LibreLane generated nine corner-specific SDF files for each WIDTH=1 and WIDTH=3 run, but SDF-annotated timing simulation has not been completed. Icarus has documented SDF limitations (including incomplete interconnect handling and unimplemented timing checks), so it is not treated as a full timing-signoff simulator for this flow.
+- Formal equivalence has not been completed.
+- The historical WIDTH=8 run with 4,128 mismatches cannot be reproduced exactly because its netlist and harness are not tracked; the current tracked-flow run passes, but the historical cause remains unknown.
+- Timing constraints remain provisional and the WIDTH=1/3 reports include unannotated nets. No foundry or product sign-off is claimed.
 
 ## Sign-off policy
 

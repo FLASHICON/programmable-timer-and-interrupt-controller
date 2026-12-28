@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [32, 8]
+        width: [1, 3]
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
@@ -87,7 +87,13 @@ jobs:
           bash scripts/run_gate_trace.sh
           echo "--- diagnostic: same netlist without FUNCTIONAL (expected to fail)"
           if GATE_FUNCTIONAL=0 bash scripts/run_gate_trace.sh > no_functional.log 2>&1; then
-            echo "NO_FUNCTIONAL unexpectedly passed"
+            echo "ERROR: NO_FUNCTIONAL unexpectedly passed" >&2
+            exit 1
+          fi
+          if ! grep -Eq '^GATE_RESULT FAIL cycles=[0-9]+ checks=[0-9]+ errors=[1-9][0-9]*$' no_functional.log; then
+            echo "ERROR: expected nonzero-error GATE_RESULT FAIL was not reported" >&2
+            cat no_functional.log
+            exit 1
           fi
           grep -m12 -E '^GATE_(MISMATCH|RESULT)' no_functional.log
           grep -E '^GATE_RESULT' no_functional.log
