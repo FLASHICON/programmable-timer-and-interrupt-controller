@@ -9,7 +9,7 @@ SAMPLING PHASE of one cycle (clock period T, inputs are driven at the falling ed
   after the edge  : ovf_pulse, cmp_pulse, irq, irq_id and post_regs show the new state
   post_regs of cycle n == pre_regs of cycle n+1.  irq and irq_id are combinational from registers, so they are valid both
   before the edge (old state) and after it (new state); the testbench checks them after the edge.
-This file is written from SPEC_FROZEN.md only and shares no code with the RTL.
+This file is written from specification/FROZEN_SPECIFICATION.md only and shares no code with the RTL.
 """
 OFS = dict(CTRL=0x00, LOAD_VAL=0x04, RELOAD=0x08, COMPARE=0x0C, PRESCALE=0x10, COUNT=0x14, IRQ_EN=0x18, IRQ_PENDING=0x1C, IRQ_ID=0x20)
 REGS = list(OFS)                      # the nine readable registers, in offset order
