@@ -10,11 +10,11 @@ __pycache__/
 *.fst
 
 # Generated synthesis outputs (retain checked-in statistics)
-synth/out/*
-!synth/out/stat_w1.txt
-!synth/out/stat_w3.txt
-!synth/out/stat_w8.txt
-!synth/out/stat_w32.txt
+synthesis/reports/*
+!synthesis/reports/stat_w1.txt
+!synthesis/reports/stat_w3.txt
+!synthesis/reports/stat_w8.txt
+!synthesis/reports/stat_w32.txt
 
 # Local safety backups
 backups/

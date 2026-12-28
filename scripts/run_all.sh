@@ -198,7 +198,7 @@ fi
 if has synth; then
     echo "========== YOSYS SYNTHESIS =========="
     : > logs/user_synth.log
-    if ! run_logged logs/user_synth.log bash synth/run_synth.sh; then
+    if ! run_logged logs/user_synth.log bash synthesis/run_synthesis.sh; then
         echo "SYNTHESIS FAILED"
         fail=1
     fi

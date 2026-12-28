@@ -10,15 +10,15 @@ cd "$(dirname "$0")/.." || {
     exit 1
 }
 
-mkdir -p synth/out
+mkdir -p synthesis/reports
 
 for W in 1 3 8 32; do
     echo "========== SYNTHESIS WIDTH=$W =========="
 
-    stat_file="synth/out/stat_w${W}.txt"
-    log_file="synth/out/yosys_w${W}.log"
-    err_file="synth/out/err_w${W}.txt"
-    netlist="synth/out/netlist_w${W}.v"
+    stat_file="synthesis/reports/stat_w${W}.txt"
+    log_file="synthesis/reports/yosys_w${W}.log"
+    err_file="synthesis/reports/err_w${W}.txt"
+    netlist="synthesis/reports/netlist_w${W}.v"
 
     if yosys -l "$log_file" -q -p \
         "read_verilog -sv rtl/programmable_timer.sv; chparam -set WIDTH $W programmable_timer; hierarchy -check -top programmable_timer; proc; opt; check -assert; synth -top programmable_timer -flatten; check -assert; tee -o $stat_file stat; write_verilog -noattr $netlist" \

@@ -321,15 +321,42 @@ flowchart LR
 ```text
 programmable-timer-and-interrupt-controller/
 ├── rtl/
-│   └── programmable_timer.sv       # Timer, overflow, reload and interrupt logic
+│   └── programmable_timer.sv
 ├── tb/
-│   └── programmable_timer_tb.sv    # Self-checking testbench
-├── sim/
-│   └── waves.vcd                   # Generated waveform dump
-├── synth/
-│   ├── synth.ys                    # Yosys synthesis script
-│   ├── programmable_timer_netlist.v # Gate-level netlist
-│   └── synth_report.txt            # Yosys stat report
+│   ├── tb_top.sv
+│   ├── timer_bind.sv
+│   ├── timer_cov.sv
+│   └── timer_sva.sv
+├── model/
+│   ├── ref_model.py
+│   ├── test_ref_model.py
+│   └── mutate_model.py
+├── mutants/
+│   └── M01–M36.diff, E01–E02.diff
+├── scripts/
+│   ├── run_all.sh
+│   ├── gen_trace.py
+│   ├── mutants.py
+│   ├── mutation_test.py
+│   └── report_cov.py
+├── synthesis/
+│   ├── run_synthesis.sh
+│   └── reports/
+│       ├── stat_w1.txt
+│       ├── stat_w3.txt
+│       ├── stat_w8.txt
+│       └── stat_w32.txt
+├── evidence/
+│   └── waveforms/
+│       └── p2_wave.vcd.gz
+├── screenshots/
+│   ├── waveform.png
+│   ├── simulation.png
+│   └── synthesis.png
+├── logs/
+├── spec/
+│   └── SPEC_FROZEN.md
+├── REVIEW_REPORT.md
 ├── LICENSE
 └── README.md
 ```
@@ -373,20 +400,20 @@ cd programmable-timer-and-interrupt-controller
 #### 2. Simulate
 
 ```bash
-verilator --binary --trace -Wall --top-module programmable_timer_tb rtl/programmable_timer.sv tb/programmable_timer_tb.sv
-./obj_dir/Vprogrammable_timer_tb
+bash scripts/run_all.sh
 ```
 
 #### 3. View waveforms
 
 ```bash
-gtkwave sim/waves.vcd
+gzip -dc evidence/waveforms/p2_wave.vcd.gz > /tmp/p2_wave.vcd
+gtkwave /tmp/p2_wave.vcd
 ```
 
 #### 4. Synthesize
 
 ```bash
-yosys -p "read_verilog -sv rtl/programmable_timer.sv; synth -top programmable_timer; stat; write_verilog synth/programmable_timer_netlist.v"
+bash synthesis/run_synthesis.sh
 ```
 
 ---
@@ -470,7 +497,7 @@ To inspect the saved VCD: `gzip -dc evidence/waveforms/p2_wave.vcd.gz > /tmp/p2_
 
 ## Synthesis
 
-The RTL is synthesized with **Yosys** to confirm that the design is synthesizable. The flow reads the SystemVerilog source, elaborates the design, maps it to generic logic cells, prints a cell statistics report and writes the gate-level netlist. The netlist and the report are stored in [`synth/`](synth/).
+The RTL is synthesized with **Yosys** to confirm that the design is synthesizable. The flow reads the SystemVerilog source, elaborates the design, maps it to generic logic cells, prints a cell statistics report and writes the gate-level netlist. The synthesis script runs Yosys for WIDTH=1, 3, 8 and 32. It writes cell statistics, Yosys logs, error logs and generated netlists under `synthesis/reports/`. The four checked-in `stat_w*.txt` files preserve the reported cell statistics.
 
 ```mermaid
 flowchart LR
