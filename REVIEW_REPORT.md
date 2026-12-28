@@ -11,7 +11,7 @@ This report distinguishes measured results, configured automation, and outstandi
 - Top module: `programmable_timer`
 - Language: SystemVerilog
 - Frozen specification: `specification/FROZEN_SPECIFICATION.md`
-- Supported parameter values: WIDTH = 1, 3, 8 and 32
+- Supported parameter values: WIDTH = 1 to 32 (verified at 1, 3, 8 and 32)
 - Interface: simple 32-bit read/write register interface; this is not an APB or AXI bus implementation.
 
 ## Previously recorded user-machine regression
@@ -23,7 +23,7 @@ Source evidence: `logs/user_final_full_run.log`, `logs/user_coverage_report.txt`
 - Verilator lint: clean for WIDTH 1, 3, 8 and 32.
 - Directed and two randomized RTL trace runs: PASS.
 - SVA and functional coverage: 40 user coverpoints and 125 native covergroup bins; no uncovered bins reported.
-- RTL code coverage: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%), toggle 1312/1408 (93.2%). The 96 unhit toggle points remain documented; do not describe toggle coverage as 100%.
+- RTL code coverage: line 52/52 (100%), branch 112/112 (100%), expression 200/200 (100%), toggle 1312/1408 (93.2%). Raw toggle coverage is 93.2%, not 100%; see the analysis below.
 - RTL mutation testing: 36/36 non-equivalent mutants killed; 2 equivalent mutants survived with written justifications.
 - Generic Yosys synthesis: PASS for all four widths; no latches or warnings reported.
 
@@ -35,6 +35,49 @@ Source evidence: `logs/user_final_full_run.log`, `logs/user_coverage_report.txt`
 | 32 | 956 | 165 | 4 | 169 |
 
 These are generic Yosys cell counts, not foundry standard-cell area.
+
+## Toggle coverage analysis
+
+All 96 unhit points are structurally unreachable.
+
+- `rdata` is 32 bits. Registers of WIDTH bits are zero-extended, PRESCALE is 16 bits and the other registers use at most 4 bits. So for WIDTH of 16 or less, `rdata[31:16]` is always 0.
+- That gives 16 bits x 2 directions x 3 instances (WIDTH=1, 3, 8) = 96 points that cannot toggle.
+- The total is 1408, so at most 1312 points can be hit. 1312 were hit: every reachable point is covered.
+
+This follows from the RTL and the recorded totals. No test, exclusion or RTL change was made, and the reported figure stays 93.2%.
+
+## Constraint (SDC) review
+
+Desk review of `asic/openlane/constraints.sdc`. The file was not changed, so the recorded timing results still apply to it.
+
+| Item | Observation | Needed from the system |
+|:--|:--|:--|
+| Clock | 100 ns, 1 ns uncertainty (applied to setup and hold) | Real frequency and jitter |
+| Input delay | 5 ns with no separate `-min`, so hold on inputs assumes data never changes earlier than 5 ns after the edge | Minimum arrival time; then add `set_input_delay -min` |
+| Output delay | 5 ns | Receiver setup and hold budgets |
+| Load and drive | 5 fF output load; input transition 0.1 ns, no driving cell | Real loads and drivers |
+| Reset | `rst_n` is timed as a 5 ns input; synchronous release is left to the integrator | Reset synchronizer and recovery/removal budget |
+| Paths | `addr` and `re` to `rdata` is combinational, covered by the input and output delays | Bus timing budget |
+
+Specification note: section 3 makes `rdata` combinational from `addr`, while section 4 rule 11 ends with "There is no input-to-output path". The RTL follows section 3. The sentence is read as applying to `irq` and `IRQ_ID` only; the frozen specification was not changed.
+
+## Acceptance criteria (frozen specification, section 5)
+
+| # | Criterion | Status | Evidence |
+|:-:|:--|:-:|:--|
+| 1 | Reference model compared every cycle | PASS | `tb/tb_top.sv`, regression log |
+| 2 | Directed tests | PASS | Model tests 30/30, directed trace |
+| 3 | Random traffic, cycle minimums, two seeds | PASS | `scripts/run_all.sh` sets 1,000,000 (WIDTH=8, 32) and 300,000 (WIDTH=1, 3), seeds 1 and 2; log shows PASS |
+| 4 | SVA with covers | PASS | Coverage report |
+| 5 | Functional coverage | PASS | 40 covers, 125 bins, none unhit |
+| 6 | Mutation testing | PASS | 36/36 non-equivalent killed, 2 justified |
+| 7 | WIDTH 0 and 33 rejected | PASS | Regression log |
+| 8 | Yosys synthesis, no latches | PASS | `logs/user_synth.log` |
+| 9 | README cells and username | PASS | No TBD cells; author `dhruvalmistry07` |
+| 10 | `run_all.sh` exits 0 on the user's machine | PASS | `logs/user_final_full_run.log`; later changes to its inputs are a comment, a script path and optional waveform dumping |
+
+Items outside section 5 (not mandatory): gate-level at WIDTH=1 and 3 (NOT RUN), SDF timing simulation (NOT RUN), formal equivalence (NOT RUN), PDK/Liberty and IR-drop warnings (open), historical WIDTH=8 mismatch (not reproducible).
+
 
 ## CI regression (GitHub Actions, 28 December 2026)
 
