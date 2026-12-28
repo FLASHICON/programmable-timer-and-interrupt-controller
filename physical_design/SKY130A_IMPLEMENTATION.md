@@ -27,7 +27,7 @@ The configuration uses a provisional 100 ns clock period (10 MHz) on `clk` to ma
 - PDK enablement: Ciel.
 - Containerized EDA tools: Dockerized LibreLane invocation.
 
-The workflow is intended to provision the pinned SKY130 PDK, run the RTL-to-GDS flow, and upload run artifacts. A workflow being queued or completing setup does not prove that synthesis, timing, routing, DRC, or LVS passed.
+The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a Docker container with TTY allocation disabled for non-interactive GitHub Actions. The latest observed run passed Python/LibreLane installation, PDK provisioning, and Docker checks and entered the RTL-to-GDS step. The flow result and artifacts still require completion and review.
 
 ## Required evidence before sign-off
 
@@ -43,7 +43,7 @@ The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integrat
 
 ## Existing open issue
 
-A previous WIDTH=8 Icarus gate-level comparison reported 4,128 mismatches. The exact netlist and diagnostic testbench are not currently tracked in the repository, so the root cause is not established. No gate-level equivalence PASS is claimed. Do not make speculative RTL changes to hide this mismatch.
+A previous WIDTH=8 Icarus gate-level comparison reported 4,128 mismatches. The exact old netlist and its comparison harness are not available in the repository, so that historical result's root cause is not established. A new interface-only gate trace testbench (`tb/tb_gate_top.sv`) and runner (`scripts/run_gate_trace.sh`) have now been committed. This avoids probing RTL-only internal signals that synthesis may optimize away. The runner requires the actual mapped WIDTH=32 netlist and its standard-cell Verilog models; no gate-level PASS is claimed until it is run against the exact flow output.
 
 ## Current blockers and status
 
