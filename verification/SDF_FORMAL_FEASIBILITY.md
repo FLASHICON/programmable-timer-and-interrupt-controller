@@ -78,3 +78,31 @@ The WIDTH=1/3 timing reports also contain 35 unannotated nets per corner. The hi
 2. Build and validate a sequential-equivalence flow using the exact final netlists and matching cell models. Prove WIDTH=1 first, then WIDTH=3.
 3. Keep both advanced checks marked NOT RUN until their complete logs and artifact provenance support a genuine PASS.
 4. Keep this work isolated from `main` until it is reviewed. No changes to the frozen specification or provisional SDC are authorized by this report.
+
+
+## Safe offline artifact audit (28 December 2026)
+
+A second static audit was performed directly against both downloaded GitHub Actions implementation ZIPs. No proprietary simulator, license-gated tool, network-fetched executable, or repository workflow was invoked.
+
+For the final `max_ss_100C_1v60` SDF and final logical netlist:
+
+| Static item | WIDTH=1 | WIDTH=3 |
+|:--|--:|--:|
+| SDF CELL blocks | 490 | 551 |
+| SDF INSTANCE blocks | 490 | 551 |
+| IOPATH records | 946 | 1,071 |
+| INTERCONNECT records | 958 | 1,080 |
+| TIMINGCHECK blocks | 45 | 53 |
+| SETUP records | 90 | 106 |
+| HOLD records | 90 | 106 |
+| WIDTH records | 135 | 159 |
+| RECOVERY / REMOVAL records | 45 / 45 | 53 / 53 |
+| Conditional COND records | 0 | 0 |
+| Final mapped netlist cell instances | 1,163 | 1,330 |
+| Distinct SKY130 HD cell types | 71 | 74 |
+
+The final netlists include physical-only tap, decap and fill cells in addition to logical cells. These physical-only cells must not be mistaken for functional logic during formal model coverage checks. The artifact ZIPs do not include the complete SKY130 Verilog simulation model source files, so a self-contained formal or SDF simulation cannot be run from these ZIPs alone.
+
+The current execution environment was also checked for `yosys`, `yosys-smtbmc`, `cvc`, `iverilog`, `verilator` and `openroad`; none is installed in this environment. Consequently, no local tool run or proof was attempted. This is an environment limitation, not evidence that the user's machine lacks those tools.
+
+Safe work completed: artifact contents, SDF timing-check record classes, final netlist instance counts and logical cell-type diversity have been inspected. No repository CI workflow was modified, no simulator was downloaded or executed, no license was accepted, and no SDF/formal PASS is claimed.
