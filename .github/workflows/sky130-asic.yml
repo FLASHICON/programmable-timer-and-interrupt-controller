@@ -64,7 +64,7 @@ jobs:
           done
           NETLIST="$(find "$RUN_DIR" -type f -name '*.v' -exec grep -l 'module programmable_timer' {} + | while read -r f; do grep -q 'sky130_fd_sc_hd__' "$f" && echo "$f"; done | head -n 1)"
           test -n "$NETLIST"
-          CELL_MODELS="$(find "$PDK_ROOT" -type f \\( -name 'primitives.v' -o -name 'sky130_fd_sc_hd.v' \\) | sort | tr '\\n' ' ')"
+          CELL_MODELS="$(find "$PDK_ROOT" -type f \( -name 'primitives.v' -o -name 'sky130_fd_sc_hd.v' \) | sort | tr '\n' ' ')"
           test -n "$CELL_MODELS"
           echo "Using mapped netlist: $NETLIST"
           echo "Using cell models: $CELL_MODELS"
