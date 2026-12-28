@@ -54,6 +54,22 @@ jobs:
         run: |
           librelane --docker-no-tty --dockerized --run-tag p2-sky130a-w32 asic/openlane/config.json
 
+      - name: Re-simulate the exact mapped WIDTH=32 netlist
+        run: |
+          RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
+          PDK_ROOT="$HOME/.ciel/sky130/versions/18519922fbe66f4bb44388c662ab9bb1daa19f53/sky130A"
+          echo "Mapped netlist candidates:"
+          find "$RUN_DIR" -type f -name '*.v' -exec grep -l 'module programmable_timer' {} + | while read -r f; do
+            if grep -q 'sky130_fd_sc_hd__' "$f"; then echo "$f"; fi
+          done
+          NETLIST="$(find "$RUN_DIR" -type f -name '*.v' -exec grep -l 'module programmable_timer' {} + | while read -r f; do grep -q 'sky130_fd_sc_hd__' "$f" && echo "$f"; done | head -n 1)"
+          test -n "$NETLIST"
+          CELL_MODELS="$(find "$PDK_ROOT" -type f \\( -name 'primitives.v' -o -name 'sky130_fd_sc_hd.v' \\) | sort | tr '\\n' ' ')"
+          test -n "$CELL_MODELS"
+          echo "Using mapped netlist: $NETLIST"
+          echo "Using cell models: $CELL_MODELS"
+          NETLIST="$NETLIST" CELL_MODELS="$CELL_MODELS" bash scripts/run_gate_trace.sh
+
       - name: Upload LibreLane implementation evidence
         if: always()
         uses: actions/upload-artifact@v4
