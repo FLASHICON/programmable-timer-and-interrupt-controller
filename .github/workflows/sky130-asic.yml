@@ -52,7 +52,7 @@ jobs:
 
       - name: Run SKY130A RTL-to-GDS flow
         run: |
-          librelane --dockerized --run-tag p2-sky130a-w32 asic/openlane/config.json
+          librelane --docker-no-tty --dockerized --run-tag p2-sky130a-w32 asic/openlane/config.json
 
       - name: Upload LibreLane implementation evidence
         if: always()
