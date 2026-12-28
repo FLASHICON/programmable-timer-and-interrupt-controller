@@ -1,4 +1,4 @@
-// Programmable Timer and Interrupt Controller - synthesizable RTL, spec SPEC_FROZEN.md v1.0
+// Programmable Timer and Interrupt Controller - synthesizable RTL, specification/FROZEN_SPECIFICATION.md v1.0
 // One timer channel (prescaler, reload, compare, one-shot) and a two-source interrupt block behind a simple we/re bus.
 module programmable_timer #(
   parameter int unsigned WIDTH = 32               // COUNT / LOAD_VAL / RELOAD / COMPARE width, 1..32
