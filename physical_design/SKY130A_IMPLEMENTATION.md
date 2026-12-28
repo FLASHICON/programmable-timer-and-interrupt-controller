@@ -48,10 +48,12 @@ A previous WIDTH=8 Icarus gate-level comparison reported 4,128 mismatches. The e
 
 ## Current blockers and status
 
-- The first completed WIDTH=32 LibreLane run finished all 81 stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks; max-slew warnings remain, and the run used generic fallback SDC constraints.
-- A project-specific provisional SDC has been added and the latest workflow is queued to rerun physical implementation with those constraints.
-- The latest workflow also attempts to run interface-level gate simulation against the exact mapped netlist. That result is pending; the prior WIDTH=8 mismatch remains unresolved.
-- The 10 MHz assumption is provisional and must not be presented as timing closure.
+- One WIDTH=32 SKY130A implementation completed all 81 LibreLane stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks. Max-slew warnings remain, and the run used generic fallback SDC constraints.
+- A project-specific provisional SDC has been committed and is being exercised by a fresh physical run. Its timing and electrical-rule results are not yet verified.
+- The latest ASIC workflow includes a gate-level trace comparison against the mapped WIDTH=32 netlist and SKY130 standard-cell models. That step has not yet produced a verified PASS.
+- The historical WIDTH=8 gate-level comparison still has 4,128 unexplained mismatches; its exact old netlist and harness are unavailable, so it cannot be closed by assumption.
+- The 100 ns clock period and IO budgets are provisional block-level assumptions. System-level timing, operating-corner, reset recovery/removal and electrical constraints require review.
+- This open-PDK educational flow is not proprietary commercial-foundry or product-level sign-off.
 
 ## Sign-off policy
 
