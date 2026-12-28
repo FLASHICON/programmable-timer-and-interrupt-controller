@@ -30,7 +30,7 @@ mkdir -p "$WORK/build"
 # UNIT_DELAY is referenced by the sequential functional models.
 # For a powered (final/pnl) netlist, set GATE_DEFINES="-D USE_POWER_PINS".
 read -r -a extra_defines <<< "${GATE_DEFINES:-}"
-iverilog -g2012 -D FUNCTIONAL '-DUNIT_DELAY=#1' "${extra_defines[@]}" -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
+iverilog -g2012 '-DUNIT_DELAY=#1' "${extra_defines[@]}" -s tb_gate_top -o "$WORK/build/gate_sim.vvp" \
   "${model_files[@]}" "$NETLIST" tb/tb_gate_top.sv
 
 run_trace() {
