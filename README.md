@@ -354,8 +354,8 @@ programmable-timer-and-interrupt-controller/
 │   ├── simulation.png
 │   └── synthesis.png
 ├── logs/
-├── spec/
-│   └── SPEC_FROZEN.md
+├── specification/
+│   └── FROZEN_SPECIFICATION.md
 ├── REVIEW_REPORT.md
 ├── LICENSE
 └── README.md
