@@ -58,6 +58,13 @@ Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controll
 - Provisional: 100 ns clock, I/O budgets, loads, fanout limit and corners need system-level review, as does reset recovery/removal.
 - The historical WIDTH=8 comparison (4,128 mismatches) cannot be reproduced exactly because its netlist and harness are not tracked.
 
+## Verification limitations
+
+- Gate-level re-simulation uses zero-delay functional cell models; SDF-annotated timing simulation has not been completed.
+- Formal equivalence has not been completed.
+- The historical WIDTH=8 run with 4,128 mismatches cannot be reproduced exactly because its netlist and harness are not tracked; the current tracked-flow run passes, but the historical cause remains unknown.
+- Timing constraints remain provisional and the WIDTH=1/3 reports include unannotated nets. No foundry or product sign-off is claimed.
+
 ## Sign-off policy
 
 A successful generic Yosys synthesis is not SKY130A technology mapping. A completed place-and-route run is not sign-off unless timing, DRC and LVS are checked and reports are retained. Mark each stage PASS only when its actual tool result is available. Until then, report it as NOT RUN, BLOCKED, or FAILED with the actual reason.
