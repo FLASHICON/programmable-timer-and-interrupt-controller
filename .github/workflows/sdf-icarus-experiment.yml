@@ -1,0 +1,63 @@
+name: SKY130 SDF Annotation Experiment
+
+on:
+  push:
+    branches: [p2-sdf-validation]
+    paths:
+      - "tb/tb_gate_sdf_top.sv"
+      - "scripts/run_sdf_icarus.sh"
+      - ".github/workflows/sdf-icarus-experiment.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sdf-annotation:
+    name: Icarus SDF experiment - WIDTH=\${{ matrix.width }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - width: 1
+            artifact: p2-sky130a-librelane-w1
+          - width: 3
+            artifact: p2-sky130a-librelane-w3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned PDK manager and Icarus
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "librelane==3.1.1"
+          sudo apt-get update
+          sudo apt-get install -y iverilog
+          iverilog -V
+      - name: Enable exact SKY130 PDK revision
+        run: |
+          ciel enable --pdk sky130 --pdk-root "$HOME/.ciel" 18519922fbe66f4bb44388c662ab9bb1daa19f53
+          test -d "$HOME/.ciel/sky130A"
+      - name: Download exact implementation artifact
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh run download 52321669252 --repo FLASHICON/programmable-timer-and-interrupt-controller --name "\${{ matrix.artifact }}" --dir artifacts
+          test -n "$(find artifacts -name programmable_timer.nl.v -print -quit)"
+      - name: Attempt MAX-corner SDF annotation and trace simulation
+        env:
+          GATE_WIDTH: \${{ matrix.width }}
+          ARTIFACT_NAME: \${{ matrix.artifact }}
+        run: bash scripts/run_sdf_icarus.sh
+      - name: Upload SDF annotation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdf-icarus-width-\${{ matrix.width }}-logs
+          path: sdf-results/
+          if-no-files-found: warn
+          retention-days: 30
