@@ -44,21 +44,21 @@ These are generic Yosys cell counts, not foundry standard-cell area.
 
 ## Automated repository verification
 
-Workflow: `.github/workflows/p2-verification.yml`.
+Workflows: `.github/workflows/p2-verification.yml` (RTL verification) and `.github/workflows/sky130-asic.yml` (SKY130A implementation).
 
 - Triggers: push to main, pull request to main, and manual dispatch.
 - Installs Python, Yosys and a source build of Verilator v5.054.
 - Runs `bash scripts/run_all.sh` and uploads logs and synthesis reports.
-- A workflow run for the pinned toolchain was triggered on 28 December 2026. Its final conclusion must be read from the linked GitHub Actions run; this report does not pre-claim a successful CI result.
+- The Verilator 5.054 RTL workflow and the pinned LibreLane/SKY130A workflow have been triggered. The latest observed runs were still in progress; no successful final CI or ASIC result is claimed here.
 
 ## ASIC implementation and timing sign-off
 
 Not completed / not evidenced:
 
-- Target selected: SkyWater SKY130A for an open-source reference implementation. The PDK itself is not installed or pinned in this repository; see `physical_design/SKY130A_IMPLEMENTATION.md`.
-- No selected SKY130A library variant/corner, matching Liberty timing model, or reviewed SDC constraints are provided. The frozen specification does not define a clock period or integration timing budget.
-- No SKY130A technology-mapped standard-cell netlist, standard-cell area, power estimate, or OpenSTA timing report is available.
-- No SKY130A floorplan, placement, clock-tree synthesis, routing, DRC/LVS, or GDSII result is available.
+- Target selected: SkyWater SKY130A for an open-source reference implementation, with the `sky130_fd_sc_hd` standard-cell library. The LibreLane workflow pins PDK revision `18519922fbe66f4bb44388c662ab9bb1daa19f53` and provisions it through Ciel; see `physical_design/SKY130A_IMPLEMENTATION.md`.
+- The implementation config uses a provisional 100 ns (10 MHz) clock period. This is an initial engineering assumption only. No reviewed integration-level input/output delays, clock uncertainty, operating corner, or sign-off SDC have been established. Matching PDK timing files are provisioned by the flow rather than committed to the repository.
+- No successful SKY130A technology-mapped standard-cell netlist, standard-cell area, power estimate, or OpenSTA timing report has yet been reviewed.
+- No successful SKY130A floorplan, placement, clock-tree synthesis, routing, DRC/LVS, or GDSII result has yet been reviewed.
 - FPGA implementation is not applicable without a specified target board and constraints.
 - No public EDA Playground run URL is recorded.
 
