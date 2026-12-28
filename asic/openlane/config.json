@@ -14,5 +14,7 @@
     "WIDTH=32"
   ],
   "FP_CORE_UTIL": 35,
-  "PL_TARGET_DENSITY_PCT": 55
+  "PL_TARGET_DENSITY_PCT": 55,
+  "PNR_SDC_FILE": "dir::constraints.sdc",
+  "SIGNOFF_SDC_FILE": "dir::constraints.sdc"
 }
