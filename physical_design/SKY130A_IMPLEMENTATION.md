@@ -60,7 +60,7 @@ Evidence: https://github.com/FLASHICON/programmable-timer-and-interrupt-controll
 
 ## Verification limitations
 
-- Gate-level re-simulation uses zero-delay functional cell models; SDF-annotated timing simulation has not been completed.
+- Gate-level re-simulation uses zero-delay functional cell models. LibreLane generated nine corner-specific SDF files for each WIDTH=1 and WIDTH=3 run, but SDF-annotated timing simulation has not been completed. Icarus has documented SDF limitations (including incomplete interconnect handling and unimplemented timing checks), so it is not treated as a full timing-signoff simulator for this flow.
 - Formal equivalence has not been completed.
 - The historical WIDTH=8 run with 4,128 mismatches cannot be reproduced exactly because its netlist and harness are not tracked; the current tracked-flow run passes, but the historical cause remains unknown.
 - Timing constraints remain provisional and the WIDTH=1/3 reports include unannotated nets. No foundry or product sign-off is claimed.
