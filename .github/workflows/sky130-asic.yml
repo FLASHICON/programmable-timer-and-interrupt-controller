@@ -47,6 +47,9 @@ jobs:
           ciel enable --pdk sky130 --pdk-root "$HOME/.ciel" 18519922fbe66f4bb44388c662ab9bb1daa19f53
           test -d "$HOME/.ciel/sky130A"
 
+      - name: Install gate-level simulation tools
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+
       - name: Verify Docker engine
         run: docker version
 
