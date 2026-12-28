@@ -1,4 +1,17 @@
-# User-machine verification addendum (27 Dec 2026)
+# Repository verification and implementation review
+
+Updated 28 Dec 2026. The implementation and verification evidence described below are committed in the public GitHub repository. The opening addendum records the user's machine run; the historical sandbox section is retained as historical context and must not be treated as the source of the user's measured results.
+
+## Current repository state
+
+- Canonical frozen specification: `specification/FROZEN_SPECIFICATION.md`.
+- RTL source remains at `rtl/programmable_timer.sv`; `rtl` is the standard industry abbreviation for register-transfer-level design.
+- GitHub Actions workflow: `.github/workflows/p2-verification.yml`. It is configured for pushes to `main`, pull requests, and manual runs. Its first successful run is not yet confirmed in this report.
+- The WIDTH=8 Icarus gate-level comparison previously reported 4,128 mismatches. This remains an open sign-off item; no gate-level equivalence or full gate-level simulation PASS is claimed.
+- No target standard-cell Liberty/SDC setup or OpenSTA timing result is currently included. Generic Yosys synthesis is not physical-design or timing sign-off.
+- FPGA implementation and a published EDA Playground run are outside the currently evidenced deliverables.
+
+## User-machine regression evidence (27 Dec 2026)
 
 Final regression: PASS (exit 0), Verilator 5.054, Yosys 0.33. Evidence: `logs/user_final_full_run.log`.
 
@@ -8,7 +21,7 @@ Final regression: PASS (exit 0), Verilator 5.054, Yosys 0.33. Evidence: `logs/us
 - RTL mutations: 36/36 non-equivalent killed; 2 equivalent survivors justified. Inventory 38/38.
 - Yosys: WIDTH 1: 332 cells/45 FF; WIDTH 3: 368/53; WIDTH 8: 465/73; WIDTH 32: 956/169. All widths: 0 latches, 0 warnings.
 - Toggle points not hit: 96; their causes are not established.
-- No sky130 mapping, STA, or cross-simulator verification claimed. Not pushed to GitHub.
+- No sky130 mapping, STA, or gate-level equivalence sign-off is claimed.
 
 ---
 
@@ -20,7 +33,7 @@ They are sandbox results, not results from the user's machine. The user must run
 ## 1. Content
 | Path | Purpose |
 |---|---|
-| spec/SPEC_FROZEN.md | frozen spec (unchanged since approval) |
+| specification/FROZEN_SPECIFICATION.md | frozen spec (unchanged since approval) |
 | model/ref_model.py | approved reference model. Only change since approval: `Out.post_regs` added and sampling phase documented in the header |
 | rtl/programmable_timer.sv | synthesizable RTL, parameter WIDTH 1..32, elaboration `$error` outside that range |
 | tb/tb_top.sv | trace-compare testbench: 4 DUT instances (WIDTH 1, 3, 8, 32) in one build |
