@@ -509,50 +509,103 @@ To inspect the saved VCD: `gzip -dc evidence/waveforms/p2_wave.vcd.gz > /tmp/p2_
 
 ## Synthesis
 
-The RTL is synthesized with **Yosys** to confirm that the design is synthesizable. The flow reads the SystemVerilog source, elaborates the design, maps it to generic logic cells, prints a cell statistics report and writes the gate-level netlist. The synthesis script runs Yosys for WIDTH=1, 3, 8 and 32. It writes cell statistics, Yosys logs, error logs and generated netlists under `synthesis/reports/`. The four checked-in `stat_w*.txt` files preserve the reported cell statistics.
+The RTL is synthesized with **Yosys** for all supported parameter values: WIDTH=1, 3, 8 and 32. This is a **generic technology-independent synthesis** flow. It checks the RTL hierarchy, processes and optimizes the logic, runs the generic synthesis passes, checks the resulting netlist, reports cell statistics and exports a Verilog netlist.
+
+Run the complete synthesis flow from the repository root:
+
+```bash
+bash synthesis/run_synthesis.sh
+```
+
+The script performs the following sequence independently for each width:
+
+```text
+read_verilog -sv rtl/programmable_timer.sv
+chparam -set WIDTH <1|3|8|32> programmable_timer
+hierarchy -check -top programmable_timer
+proc
+opt
+check -assert
+synth -top programmable_timer -flatten
+check -assert
+stat
+write_verilog -noattr synthesis/reports/netlist_w<WIDTH>.v
+```
+
+#### Synthesis flow
 
 ```mermaid
 flowchart LR
-    A["read_verilog -sv"] --> B["synth -top programmable_timer"] --> C["stat"] --> D["write_verilog"]
+    A["Read SystemVerilog RTL"] --> B["Set WIDTH and check hierarchy"]
+    B --> C["Process and optimize"]
+    C --> D["Generic synthesis"]
+    D --> E["Check netlist"]
+    E --> F["Cell statistics"]
+    F --> G["Export Verilog netlist"]
 
     classDef step fill:#0f172a,stroke:#fbbf24,color:#e2e8f0,stroke-width:1.5px;
-    class A,B,C,D step;
+    class A,B,C,D,E,F,G step;
 ```
 
-| Step | Command | Purpose |
+| Stage | Yosys operation | Purpose |
 |:--|:--|:--|
-| Read | `read_verilog -sv` | Loads the SystemVerilog RTL |
-| Synthesize | `synth -top programmable_timer` | Elaborates and maps the design to generic gates |
-| Report | `stat` | Prints cell and wire statistics |
-| Export | `write_verilog` | Writes the gate-level netlist |
+| Read RTL | `read_verilog -sv` | Reads the SystemVerilog design |
+| Parameterize | `chparam` | Elaborates the selected WIDTH |
+| Hierarchy | `hierarchy -check` | Checks the top module and hierarchy |
+| Process | `proc` | Converts procedural RTL into logic |
+| Optimize | `opt` | Removes redundant logic and optimizes the design |
+| Pre-synthesis check | `check -assert` | Fails on detected structural problems |
+| Synthesize | `synth -flatten` | Maps the RTL to generic logic cells |
+| Post-synthesis check | `check -assert` | Checks the synthesized netlist |
+| Statistics | `stat` | Reports generic cells and wires |
+| Netlist export | `write_verilog -noattr` | Writes the synthesized Verilog netlist |
 
 #### Results
 
+All four supported widths completed the generic Yosys synthesis flow. The recorded acceptance checks reported **zero inferred latches and zero Yosys warnings**.
+
+| WIDTH | Generic cells | DFFE cells | DFF cells | Total flip-flops | Latches | Warnings |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| 1 | 332 | 41 | 4 | 45 | 0 | 0 |
+| 3 | 368 | 49 | 4 | 53 | 0 | 0 |
+| 8 | 465 | 69 | 4 | 73 | 0 | 0 |
+| 32 | 956 | 165 | 4 | 169 | 0 | 0 |
+
+WIDTH=32 detailed generic cell statistics:
+
 | Metric | Value |
-|:--|:-:|
-| Top module | `programmable_timer` |
-| Generic Yosys cells (WIDTH=32) | 956 |
-| Flip-flops (WIDTH=32) | 169 |
-| Wires / wire bits (WIDTH=32) | 729 / 1,256 |
-| Logic depth / critical path | Not measured (no timing analysis) |
-| Physical area | Not measured (no technology mapping) |
+|:--|--:|
+| Total generic cells | 956 |
+| DFFE cells | 165 |
+| DFF cells | 4 |
+| Total flip-flops | 169 |
+| Wires | 729 |
+| Wire bits | 1,256 |
+| Memories | 0 |
+| Latches | 0 |
+| Yosys warnings | 0 |
 
-Generic Yosys synthesis results for every supported width:
+The cell totals are **generic Yosys cell counts**, not standard-cell area. DFFE and DFF are generic sequential-cell types; they are not mapped to a particular foundry library.
 
-| WIDTH | Cells | Flip-flops | Latches | Warnings |
-|:-:|:-:|:-:|:-:|:-:|
-| 1 | 332 | 45 | 0 | 0 |
-| 3 | 368 | 53 | 0 | 0 |
-| 8 | 465 | 73 | 0 | 0 |
-| 32 | 956 | 169 | 0 | 0 |
+#### Generated synthesis files
 
-The Yosys synthesis result screenshot is available at [screenshots/synthesis.png](screenshots/synthesis.png).
+The script creates the following files under `synthesis/reports/`:
+
+| File pattern | Contents |
+|:--|:--|
+| `stat_w<WIDTH>.txt` | Cell and wire statistics for each width; the four statistics files are checked in |
+| `yosys_w<WIDTH>.log` | Yosys execution log |
+| `err_w<WIDTH>.txt` | Standard-error output captured for the run |
+| `netlist_w<WIDTH>.v` | Synthesized generic Verilog netlist |
+
+The generated logs and netlists are local build outputs and are ignored by Git; the four checked-in statistics reports preserve the measured cell counts. The synthesis result screenshot is available at [screenshots/synthesis.png](screenshots/synthesis.png).
 
 #### Generate a synthesized schematic
 
-The following WIDTH=8 flow runs Yosys checks and exports a Graphviz schematic. SVG is recommended for a compact, scalable view.
+For a WIDTH=8 generic schematic, run:
 
 ```bash
+mkdir -p synthesis/reports
 yosys -Q -p '
 read_verilog -sv rtl/programmable_timer.sv
 chparam -set WIDTH 8 programmable_timer
@@ -566,7 +619,19 @@ show -format dot -prefix synthesis/reports/programmable_timer_w8
 dot -Tsvg synthesis/reports/programmable_timer_w8.dot -o synthesis/reports/programmable_timer_w8.svg
 ```
 
-These are generic synthesis statistics, not standard-cell area or timing results. No sky130 mapping or static timing analysis is claimed.
+This produces a Graphviz DOT file and an SVG schematic of the generic synthesized logic.
+
+#### Synthesis scope and sign-off
+
+- **Generic RTL synthesis:** PASS for WIDTH=1, 3, 8 and 32.
+- **Latch check:** PASS; zero latches reported for all four widths.
+- **Warning check:** PASS; zero Yosys warnings reported for all four widths.
+- **Generic netlist export:** performed by the synthesis script for all four widths.
+- **Gate-level re-simulation:** NOT SIGNED OFF. The current WIDTH=8 Icarus trace comparison reports 4,128 mismatches; the root cause has not yet been resolved. A successful generic synthesis run does not by itself prove gate-level simulation equivalence.
+- **Technology mapping and physical area:** not measured; no target standard-cell Liberty library is used in this generic flow.
+- **Static timing analysis:** not run; OpenSTA and a target Liberty/SDC setup are unavailable.
+
+Therefore, the verified result is **generic synthesis PASS**, not completed ASIC physical-design or gate-level sign-off. No standard-cell area, timing, or timing-closure result is claimed.
 
 ---
 
