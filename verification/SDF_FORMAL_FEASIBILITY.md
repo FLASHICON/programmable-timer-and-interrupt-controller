@@ -106,3 +106,28 @@ The final netlists include physical-only tap, decap and fill cells in addition t
 The current execution environment was also checked for `yosys`, `yosys-smtbmc`, `cvc`, `iverilog`, `verilator` and `openroad`; none is installed in this environment. Consequently, no local tool run or proof was attempted. This is an environment limitation, not evidence that the user's machine lacks those tools.
 
 Safe work completed: artifact contents, SDF timing-check record classes, final netlist instance counts and logical cell-type diversity have been inspected. No repository CI workflow was modified, no simulator was downloaded or executed, no license was accepted, and no SDF/formal PASS is claimed.
+
+
+## Full-corner SDF-to-netlist structural coverage audit (28 December 2026)
+
+The downloaded WIDTH=1 and WIDTH=3 implementation archives were audited across **all nine final SDF corners per width** using `scripts/audit_sdf_coverage.py`. Result: **18/18 corner files PASS**.
+
+For every corner, the audit:
+- parses the exact final mapped netlist and final corner SDF;
+- requires every logical mapped SKY130 HD instance to appear exactly once in SDF with the same cell type;
+- rejects missing, extra, duplicate or cell-type-mismatched timed instances;
+- excludes only the identified physical-only tap/fill/decap cells and SKY130 tie cells from timed-instance coverage;
+- reports IOPATH and INTERCONNECT record counts.
+
+| Width | Final netlist instances | SDF timed instances per corner | Physical/tie instances excluded | IOPATH per corner | INTERCONNECT per corner | Corners passed |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 1,163 | 489 | 674 | 946 | 958 | 9/9 |
+| 3 | 1,330 | 550 | 780 | 1,071 | 1,080 | 9/9 |
+
+Reproduction (using the two GitHub Actions artifact ZIPs from run #30):
+
+```sh
+python3 scripts/audit_sdf_coverage.py p2-sky130a-librelane-w1.zip p2-sky130a-librelane-w3.zip
+```
+
+This result establishes structural SDF instance coverage against the corresponding final netlists. It does **not** establish successful simulator annotation, delay-value correctness, timing-check execution, timing-aware functional behavior, or RTL-to-gate formal equivalence. Those qualification gates remain NOT RUN.
