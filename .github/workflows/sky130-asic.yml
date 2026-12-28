@@ -57,7 +57,7 @@ jobs:
       - name: Re-simulate the exact mapped WIDTH=32 netlist
         run: |
           RUN_DIR="asic/openlane/runs/p2-sky130a-w32"
-          PDK_ROOT="$HOME/.ciel/sky130/versions/18519922fbe66f4bb44388c662ab9bb1daa19f53/sky130A"
+          PDK_ROOT="$HOME/.ciel/ciel/sky130/versions/18519922fbe66f4bb44388c662ab9bb1daa19f53/sky130A"
           echo "Mapped netlist candidates:"
           find "$RUN_DIR" -type f -name '*.v' -exec grep -l 'module programmable_timer' {} + | while read -r f; do
             if grep -q 'sky130_fd_sc_hd__' "$f"; then echo "$f"; fi
