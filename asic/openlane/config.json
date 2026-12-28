@@ -21,5 +21,11 @@
   "DESIGN_REPAIR_MAX_CAP_PCT": 30,
   "RUN_POST_GRT_DESIGN_REPAIR": true,
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 20,
-  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 20
+  "GRT_DESIGN_REPAIR_MAX_CAP_PCT": 20,
+  "RSZ_CORNERS": [
+    "nom_tt_025C_1v80",
+    "nom_ss_100C_1v60",
+    "max_ss_100C_1v60",
+    "nom_ff_n40C_1v95"
+  ]
 }
