@@ -21,23 +21,25 @@ The configuration uses a provisional 100 ns clock period (10 MHz) on `clk` to ma
 ## Reproducible flow
 
 - Configuration: `asic/openlane/config.json`.
+- Provisional block SDC: `asic/openlane/constraints.sdc` (100 ns clock, 1 ns uncertainty, 5 ns input/output budgets and 5 fF output loads; assumptions pending system-level review).
 - Workflow: `.github/workflows/sky130-asic.yml`.
 - Flow engine: LibreLane Classic, pinned to 3.1.1.
 - PDK revision: `18519922fbe66f4bb44388c662ab9bb1daa19f53`.
 - PDK enablement: Ciel.
 - Containerized EDA tools: Dockerized LibreLane invocation.
 
-The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a Docker container with TTY allocation disabled for non-interactive GitHub Actions. The latest observed run passed Python/LibreLane installation, PDK provisioning, and Docker checks and entered the RTL-to-GDS step. The flow result and artifacts still require completion and review.
+The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a Docker container with TTY allocation disabled for non-interactive GitHub Actions. The first completed WIDTH=32 run finished all 81 LibreLane stages; its logs report clean DRC, LVS, antenna, and final setup/hold violation checks. The flow emitted warnings for max slew and used generic fallback SDC files because project-specific PNR/signoff SDC files were not yet configured. A project-specific provisional SDC has now been added and is being exercised in a fresh run. The new workflow also locates the mapped netlist and attempts interface-level gate re-simulation against SKY130 cell models.
 
 ## Required evidence before sign-off
 
 1. Successful elaboration and synthesis, with logs, warnings and inferred-latch checks reviewed.
-2. Technology-mapped netlist and standard-cell area report for the selected library.
-3. Floorplan, placement, clock-tree synthesis and routing completion.
-4. OpenSTA setup/hold reports against reviewed SDC constraints and the intended timing corner.
-5. Antenna, DRC and LVS reports, with zero unresolved violations for any claimed clean result.
-6. Final GDS and matching netlist/DEF/LEF artifacts.
-7. Gate-level re-simulation against the exact mapped netlist.
+2. Gate-level trace comparison against the exact mapped WIDTH=32 netlist and SKY130 cell models.
+3. Technology-mapped netlist and standard-cell area report for the selected library.
+4. Floorplan, placement, clock-tree synthesis and routing completion.
+5. OpenSTA setup/hold reports against reviewed SDC constraints and the intended timing corner.
+6. Antenna, DRC and LVS reports, with zero unresolved violations for any claimed clean result.
+7. Final GDS and matching netlist/DEF/LEF artifacts.
+8. Gate-level re-simulation against the exact mapped netlist.
 
 The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integration-level reset synchronization and recovery/removal assumptions must be reviewed before treating this as a production macro.
 
