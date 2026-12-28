@@ -7,6 +7,8 @@ on:
       - "rtl/**"
       - "asic/openlane/**"
       - ".github/workflows/sky130-asic.yml"
+      - "tb/tb_gate_top.sv"
+      - "scripts/run_gate_trace.sh"
   pull_request:
     branches: [main]
     paths:
