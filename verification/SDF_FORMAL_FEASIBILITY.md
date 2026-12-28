@@ -1,50 +1,80 @@
-# SDF Timing Simulation and Formal Equivalence — Feasibility
+# SDF Timing Simulation and Formal Equivalence — Qualification Status
 
-Status: investigation only. No SDF timing simulation or RTL-to-gate formal-equivalence result is claimed by this document.
+Status: qualification in progress. No SDF timing-simulation or RTL-to-gate formal-equivalence PASS is claimed.
 
-## Existing implementation evidence
+## Exact implementation artifacts inspected
 
-The isolated `p2-gate-width1-3` implementation artifacts contain, for WIDTH=1 and WIDTH=3:
+The WIDTH=1 and WIDTH=3 GitHub Actions artifacts from workflow run #30 were downloaded and inspected. Each contains the final mapped netlist, nine corner-specific SDF files, timing libraries, DEF/ODB and metrics.
 
-- The final mapped gate netlist at `final/nl/programmable_timer.nl.v`.
-- The final timing models at `final/lib/<corner>/programmable_timer__<corner>.lib`.
-- Nine corner-specific SDF files at `final/sdf/<corner>/programmable_timer__<corner>.sdf`.
-- Final DEF, ODB and metrics.
+For the representative `max_ss_100C_1v60` final SDF:
 
-The representative `max_ss_100C_1v60` SDF files are SDF 3.0 with a 1 ns timescale. WIDTH=1 contains 980 CELL blocks, 946 IOPATH entries, 958 INTERCONNECT entries and 45 TIMINGCHECK entries. WIDTH=3 contains 1,102 CELL blocks, 1,071 IOPATH entries, 1,080 INTERCONNECT entries and 53 TIMINGCHECK entries. This confirms that the implementation flow generated delay and timing-check data; it does not prove that a simulator successfully annotated or exercised it.
+| Item | WIDTH=1 | WIDTH=3 |
+|:--|--:|--:|
+| SDF version / timescale | 3.0 / 1 ns | 3.0 / 1 ns |
+| CELL / INSTANCE blocks | 490 | 551 |
+| IOPATH entries | 946 | 1,071 |
+| INTERCONNECT entries | 958 | 1,080 |
+| TIMINGCHECK entries | 45 | 53 |
+| Conditional COND entries | 0 | 0 |
+| Final mapped netlist instances | 1,163 | 1,330 |
+| Distinct mapped cell types | 71 | 74 |
 
-The existing gate-level testbench is a zero-delay functional trace checker. The CI installs Icarus Verilog and uses functional SKY130 cell models with a unit-delay define. It does not invoke `$sdf_annotate`, select an SDF corner, check annotation coverage, or run timing-aware stimulus. Its PASS result must not be described as SDF timing simulation.
+This confirms that the SDF contains cell delay, interconnect delay and timing-check data. It does not prove that a simulator has annotated or exercised those data.
 
-## SDF simulator requirements
+The final netlists also contain physical-only tap, decap and fill instances (658 at WIDTH=1; 764 at WIDTH=3). Any formal logical view must identify and exclude only these non-functional physical-only instances, while retaining all logic, tie, buffer and sequential cells. The original implementation artifacts must remain unchanged.
 
-A valid timing-simulation run must use a simulator that supports the SDF constructs actually present in the generated files, including:
+## SDF simulator qualification
 
-- SDF 3.0 CELL / ABSOLUTE delay data.
-- Cell IOPATH delays.
-- INTERCONNECT delays.
-- TIMINGCHECK constructs (the representative SDFs contain 45 and 53 entries).
-- Correct hierarchy matching against `final/nl/programmable_timer.nl.v`.
-- Timing checks enabled, with annotation warnings/errors captured and reviewed.
+The current gate-level CI uses Icarus Verilog with functional SKY130 models and a unit-delay define. Its testbench checks functional traces; it does not annotate SDF or run the timing checks. It is not an SDF timing-simulation PASS.
 
-Icarus Verilog's current role in this repository is functional gate-level simulation only. It is not accepted as a substitute for complete SDF annotation and timing-check simulation. Verilator's normal timing mode is likewise not presumed to provide full SDF support. Do not mark this task complete merely because a simulator accepts the `$sdf_annotate` system task or because a run exits zero.
+LibreLane's timing-closure guide recommends CVC for SDF-annotated gate-level simulation because Icarus has limited SDF support and Verilator does not provide the required SDF support. CVC's documented command-line support includes SDF annotation, maximum/typical/minimum delay selection, a separate SDF log and verbose annotation output. References:
 
-A simulator and version must be selected and qualified against all SDF constructs above before adding a CI job. Any proprietary or separately licensed simulator must be installed and licensed by the repository owner; this repository must not silently download, redistribute, or assume acceptance of a simulator license. The CI job should be opt-in until the simulator and license are provisioned.
+- https://librelane.readthedocs.io/en/stable/usage/timing_closure/index.html
+- https://github.com/cambridgehackers/open-src-cvc
+- https://www.tachyon-da.com/licensing-faq/
 
-## Formal-equivalence requirements
+OSS CVC is distributed under a modified Artistic license. The vendor states it is free for electronic design, but users must read and accept the license terms before downloading or using it. This workflow must not silently accept a license, fetch and execute an unreviewed simulator binary, or redistribute the simulator. The repository owner must explicitly confirm acceptance and provision a reviewed CVC build before CVC-based CI is enabled.
 
-No RTL-to-gate formal equivalence has been run. A future run must compare the frozen RTL for the same WIDTH against the exact `final/nl/programmable_timer.nl.v` from that implementation run, using the matching SKY130A HD cell definitions or Liberty models.
+A valid timing run must:
+1. Use the exact final mapped netlist and matching SKY130A HD Verilog cell models from the same PDK revision.
+2. Annotate one explicit corner SDF at the correct DUT hierarchy; select and record min/typ/max consistently.
+3. Preserve timing checks (do not use a no-timing-check option).
+4. Capture verbose annotation output and a separate SDF log; fail on annotation errors or unreviewed missing timing arcs.
+5. Run the trace with a period and stimulus setup/hold margins consistent with the selected SDF corner and reviewed constraints.
+6. Report functional mismatches separately from simulator timing-check violations.
+7. Repeat at WIDTH=1 and WIDTH=3. SDF simulation supplements STA; it does not replace STA or constitute product/foundry sign-off.
 
-Before claiming a proof, the flow must establish:
+No CVC timing simulation has been run yet. No simulator license has been accepted on the repository owner's behalf.
 
-1. Correct parameter specialization and top-level port matching.
-2. Correct interpretation of asynchronous reset and sequential cell semantics.
-3. Supported models for every mapped cell in the final netlist.
-4. A sequential-equivalence strategy that handles technology-mapped flops and any inserted buffers/inverters.
-5. A proof result with all compare points discharged; unresolved, unmatched, or inconclusive partitions are failures, not passes.
-6. Reproducible tool versions, commands, logs, and artifact provenance.
+## Formal-equivalence qualification
 
-Generic Yosys synthesis already performed on the RTL is not RTL-to-gate formal equivalence. A successful functional trace simulation is not formal proof. Do not claim equivalence based only on matching top-level names or on a combinational compare of unmatched internal signals.
+No RTL-to-gate formal equivalence has been run.
 
-## Next qualification gate
+The final mapped netlists use SKY130A HD cells and include physical-only tap, decap and fill cells. A proof flow must use the exact same-width RTL and exact final netlist, plus functional models for every logical mapped cell. It must also preserve asynchronous reset semantics and correctly handle technology-mapped flops, inserted inverters/buffers and tie cells.
 
-Proceed only after a supported SDF-capable simulator and a supported sequential-equivalence toolchain are available. First qualify them on one representative WIDTH=1 artifact, inspect annotation and proof logs, then repeat for WIDTH=3. Keep this branch isolated from `main` until both flows are genuinely reproducible and reviewed.
+Generic Yosys synthesis of the RTL, a gate-level trace match, or a combinational compare of top-level names is not formal equivalence. A valid result must:
+- specialize the frozen RTL at the same WIDTH as the mapped netlist;
+- establish complete cell-model coverage and reject unresolved/unknown logical cells;
+- create a sequential-equivalence problem with a documented reset/initial-state strategy;
+- discharge every required compare point, with no unmatched or inconclusive partitions;
+- retain exact source/netlist/model hashes, tool versions, commands and proof logs;
+- run for WIDTH=1 and WIDTH=3 independently.
+
+Yosys provides equivalence passes such as `equiv_make`, `equiv_simple` and `equiv_induct`, but these commands alone do not guarantee a valid proof. In particular, temporal induction has explicit assumptions about synchronized compare points. The mapped SKY130 netlist's internal state names and physical-only cells must be handled deliberately; a successful command exit without complete compare-point status is not a PASS.
+
+References:
+- https://yosyshq.readthedocs.io/projects/yosys/en/latest/cmd/index_passes_equiv.html
+- https://yosyshq.readthedocs.io/projects/yosys/en/0.38/cmd/equiv_make.html
+
+## Other sign-off limitations
+
+The existing SDC remains provisional: 100 ns clock, 1 ns uncertainty, 5 ns I/O budgets and 5 fF output load. Separate input minimum delays, actual driving cells, receiver setup/hold budgets, integration reset recovery/removal assumptions and system-level timing budgets are not available. These values must not be invented or silently changed.
+
+The WIDTH=1/3 timing reports also contain 35 unannotated nets per corner. The historical WIDTH=8 gate-level mismatch (4,128 errors) remains unreproduced because its original netlist and harness are not tracked.
+
+## Next gates
+
+1. Repository owner explicitly accepts the OSS CVC modified Artistic license and provisions a reviewed CVC build. Then qualify SDF annotation and timing-aware trace simulation on WIDTH=1 before WIDTH=3.
+2. Build and validate a sequential-equivalence flow using the exact final netlists and matching cell models. Prove WIDTH=1 first, then WIDTH=3.
+3. Keep both advanced checks marked NOT RUN until their complete logs and artifact provenance support a genuine PASS.
+4. Keep this work isolated from `main` until it is reviewed. No changes to the frozen specification or provisional SDC are authorized by this report.
