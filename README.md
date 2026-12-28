@@ -507,7 +507,7 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
-The gate-level check (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`) compares only top-level outputs against the Python reference model, using zero-delay functional cell models. It is not a timing (SDF) simulation or a formal equivalence proof. WIDTH=1 and WIDTH=3 were added as an optional implementation experiment on branch `p2-gate-width1-3` (workflow run #30); this does not change the main-branch baseline. The WIDTH=1 and WIDTH=3 timing reports each contain 35 unannotated nets per reported corner, so their slack values are not fully annotated timing results.
+The gate-level check (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`) compares only top-level outputs against the Python reference model, using zero-delay functional cell models. It is not a timing (SDF) simulation or a formal equivalence proof. WIDTH=1 and WIDTH=3 were added as an optional implementation experiment on branch `p2-gate-width1-3` (workflow run #30); this does not change the main-branch baseline. The WIDTH=1 and WIDTH=3 timing reports each contain 35 unannotated nets per reported corner, so their slack values are not fully annotated timing results. A previously reported WIDTH=8 gate-level run had 4,128 mismatches; that historical netlist and harness are not tracked, its cause has not been established, and the exact result has not been reproduced. The current tracked-flow WIDTH=8 run passed, but this does not retroactively explain the historical discrepancy.
 
 **Verification evidence**
 
