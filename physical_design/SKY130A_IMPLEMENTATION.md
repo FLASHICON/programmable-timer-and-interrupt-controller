@@ -33,13 +33,12 @@ The workflow provisions the pinned SKY130 PDK and runs the RTL-to-GDS flow in a 
 ## Required evidence before sign-off
 
 1. Successful elaboration and synthesis, with logs, warnings and inferred-latch checks reviewed.
-2. Gate-level trace comparison against the exact mapped WIDTH=32 netlist and SKY130 cell models.
-3. Technology-mapped netlist and standard-cell area report for the selected library.
-4. Floorplan, placement, clock-tree synthesis and routing completion.
-5. OpenSTA setup/hold reports against reviewed SDC constraints and the intended timing corner.
-6. Antenna, DRC and LVS reports, with zero unresolved violations for any claimed clean result.
-7. Final GDS and matching netlist/DEF/LEF artifacts.
-8. Gate-level re-simulation against the exact mapped netlist.
+2. Technology-mapped netlist and standard-cell area report for the selected library.
+3. Floorplan, placement, clock-tree synthesis and routing completion.
+4. OpenSTA setup/hold reports against reviewed project-specific SDC constraints and the intended timing corner.
+5. Antenna, DRC and LVS reports, with zero unresolved violations for any claimed clean result.
+6. Final GDS and matching netlist/DEF/LEF artifacts.
+7. Gate-level re-simulation against the exact mapped netlist and SKY130 cell models.
 
 The RTL uses asynchronous assertion and synchronous release on `rst_n`. Integration-level reset synchronization and recovery/removal assumptions must be reviewed before treating this as a production macro.
 
@@ -49,9 +48,9 @@ A previous WIDTH=8 Icarus gate-level comparison reported 4,128 mismatches. The e
 
 ## Current blockers and status
 
-- The LibreLane workflow has been added and its first run failed during the Python setup action before LibreLane installation or PDK provisioning. The failure was caused by pip caching being requested when the repository had no dependency manifest; that cache request has been removed.
-- The workflow now includes a pinned SKY130 PDK enablement step. A new run must complete to establish whether the PDK provisioning and flow invocation work in GitHub Actions.
-- No successful SKY130A technology mapping, standard-cell area, OpenSTA timing report, floorplan, placement, CTS, routing, DRC/LVS report, or GDSII result is currently available.
+- The first completed WIDTH=32 LibreLane run finished all 81 stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks; max-slew warnings remain, and the run used generic fallback SDC constraints.
+- A project-specific provisional SDC has been added and the latest workflow is queued to rerun physical implementation with those constraints.
+- The latest workflow also attempts to run interface-level gate simulation against the exact mapped netlist. That result is pending; the prior WIDTH=8 mismatch remains unresolved.
 - The 10 MHz assumption is provisional and must not be presented as timing closure.
 
 ## Sign-off policy
