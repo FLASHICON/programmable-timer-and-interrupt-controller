@@ -42,6 +42,11 @@ jobs:
           python -m pip install "librelane==3.1.1"
           librelane --version
 
+      - name: Enable pinned SKY130 PDK
+        run: |
+          ciel enable --pdk sky130 --pdk-root "$HOME/.ciel" 18519922fbe66f4bb44388c662ab9bb1daa19f53
+          test -d "$HOME/.ciel/sky130A"
+
       - name: Verify Docker engine
         run: docker version
 
@@ -56,6 +61,5 @@ jobs:
           name: p2-sky130a-librelane
           path: |
             asic/openlane/runs/
-            ~/.ciel/
           if-no-files-found: warn
           retention-days: 30
