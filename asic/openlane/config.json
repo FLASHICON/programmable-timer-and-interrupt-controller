@@ -25,5 +25,6 @@
   "MAX_FANOUT_CONSTRAINT": 8,
   "EXTRA_EXCLUDED_CELLS": [
     "sky130_fd_sc_hd__nor4_1"
-  ]
+  ],
+  "CTS_DISTANCE_BETWEEN_BUFFERS": 60
 }
