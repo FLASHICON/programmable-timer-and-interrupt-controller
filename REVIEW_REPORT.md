@@ -49,16 +49,18 @@ Workflows: `.github/workflows/p2-verification.yml` (RTL verification) and `.gith
 - Triggers: push to main, pull request to main, and manual dispatch.
 - Installs Python, Yosys and a source build of Verilator v5.054.
 - Runs `bash scripts/run_all.sh` and uploads logs and synthesis reports.
-- The Verilator 5.054 RTL workflow and the pinned LibreLane/SKY130A workflow have been triggered. The latest observed runs were still in progress; no successful final CI or ASIC result is claimed here.
+- The latest RTL CI run (commit `39ec480`) is building Verilator 5.054; the full regression has not started yet.
+- A first SKY130A WIDTH=32 run completed all 81 LibreLane stages. Its logs report clean DRC, LVS, antenna and final setup/hold violation checks, but also max-slew warnings and generic fallback SDC usage.
+- A project-specific provisional SDC and mapped-netlist gate-level regression have been added. The updated ASIC run is queued; its SDC timing and gate-level results are not yet verified.
 
 ## ASIC implementation and timing sign-off
 
-Not completed / not evidenced:
+Partially completed; final sign-off remains open:
 
 - Target selected: SkyWater SKY130A for an open-source reference implementation, with the `sky130_fd_sc_hd` standard-cell library. The LibreLane workflow pins PDK revision `18519922fbe66f4bb44388c662ab9bb1daa19f53` and provisions it through Ciel; see `physical_design/SKY130A_IMPLEMENTATION.md`.
-- The implementation config uses a provisional 100 ns (10 MHz) clock period. This is an initial engineering assumption only. No reviewed integration-level input/output delays, clock uncertainty, operating corner, or sign-off SDC have been established. Matching PDK timing files are provisioned by the flow rather than committed to the repository.
-- No successful SKY130A technology-mapped standard-cell netlist, standard-cell area, power estimate, or OpenSTA timing report has yet been reviewed.
-- No successful SKY130A floorplan, placement, clock-tree synthesis, routing, DRC/LVS, or GDSII result has yet been reviewed.
+- The implementation config uses a provisional 100 ns (10 MHz) clock period. A project-specific provisional SDC now defines a 1 ns uncertainty, 5 ns input/output budgets and 5 fF output loads. These are explicit block-level assumptions, not approved system constraints; operating-corner and reset recovery/removal review remain outstanding.
+- One successful SKY130A flow run completed technology mapping, floorplan, placement, CTS, routing and GDS generation; its logs report clean DRC, LVS, antenna and final setup/hold violation checks. Max-slew warnings were present, and this run used fallback SDC constraints. The exact mapped netlist, area and detailed timing reports still need artifact review from the run.
+- The fresh run using the committed project-specific SDC and gate-level checker has not yet completed.
 - FPGA implementation is not applicable without a specified target board and constraints.
 - No public EDA Playground run URL is recorded.
 
@@ -66,4 +68,4 @@ Not completed / not evidenced:
 
 The repository contains a parameterized synthesizable RTL implementation, a frozen specification, a Python reference model, a multi-width self-checking testbench, assertions and coverage, mutation testing, generic Yosys synthesis scripts and reports, waveform evidence, and a one-command regression runner.
 
-The verified scope is **RTL verification and generic synthesis**. The project is **not fully signed off as a technology-mapped ASIC implementation**. Gate-level mismatch resolution and SKY130A target-library physical/timing implementation remain open. Do not claim 100% completion, ASIC sign-off, timing closure, or gate-level equivalence until those items are closed with reproducible evidence.
+The verified scope includes the previously recorded RTL verification and generic synthesis, plus one completed SKY130A physical-flow run with reported DRC/LVS/antenna and final setup/hold checks. The project is **not fully signed off**: current RTL CI, the SDC-constrained physical rerun, gate-level trace comparison, max-slew warning disposition, artifact review and historical WIDTH=8 mismatch resolution remain open. Do not claim 100% completion, production ASIC sign-off, timing closure, or gate-level equivalence until these items are closed with reproducible evidence.
