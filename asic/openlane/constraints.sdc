@@ -9,3 +9,6 @@ set_input_transition 0.100 [get_ports {rst_n we re addr[*] wdata[*]}]
 
 set_output_delay 5.000 -clock core_clk [get_ports {rdata[*] overflow_event compare_event irq}]
 set_load 0.005 [get_ports {rdata[*] overflow_event compare_event irq}]
+
+# Limit fanout so heavily loaded select and enable nets get buffered.
+set_max_fanout 8 [current_design]
