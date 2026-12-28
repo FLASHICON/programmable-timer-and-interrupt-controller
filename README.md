@@ -499,13 +499,15 @@ The directed waveform run completed all four widths with zero errors: 637,884 to
 | Icarus RTL trace comparison (WIDTH=8) | PASS — 159,453 cycles, 3,507,966 checks, 0 errors (user-machine run) |
 | Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=32) | PASS — directed 159,597 and random 101,686 cycles, 0 errors ([CI run](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52304739575)) |
 | Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=8) | PASS — directed 159,453 and random 101,638 cycles, 0 errors (same run) |
-| Icarus gate-level comparison (WIDTH=1, 3) | NOT RUN |
+| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=1) | PASS — directed 159,411 and random 100,648 cycles, 0 errors ([CI run #30](https://github.com/FLASHICON/programmable-timer-and-interrupt-controller/actions/runs/52321669252)) |
+| Icarus gate-level comparison, mapped SKY130 netlist (WIDTH=3) | PASS — directed 159,423 and random 101,314 cycles, 0 errors (same run) |
 | SKY130A timing, DRC, LVS, antenna (WIDTH=8 and 32) | No setup/hold violations; DRC, LVS and antenna clean |
+| SKY130A implementation and gate-level re-simulation (WIDTH=1 and 3) | PASS in optional branch workflow #30; DRC/LVS/antenna and setup/hold violations: 0 |
 | SKY130A electrical rules (WIDTH=8 and 32) | No slew, capacitance or fanout violations |
 | FPGA implementation | Not applicable — no target board is part of this project |
 | EDA Playground saved run | Not published — no verified public run URL is available |
 
-The gate-level check (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`) compares only top-level outputs against the Python reference model, using zero-delay functional cell models. It is not a timing (SDF) simulation or a formal equivalence proof.
+The gate-level check (`tb/tb_gate_top.sv`, `scripts/run_gate_trace.sh`) compares only top-level outputs against the Python reference model, using zero-delay functional cell models. It is not a timing (SDF) simulation or a formal equivalence proof. WIDTH=1 and WIDTH=3 were added as an optional implementation experiment on branch `p2-gate-width1-3` (workflow run #30); this does not change the main-branch baseline. The WIDTH=1 and WIDTH=3 timing reports each contain 35 unannotated nets per reported corner, so their slack values are not fully annotated timing results.
 
 **Verification evidence**
 
@@ -667,7 +669,7 @@ An automated **SKY130A open-PDK implementation flow** is configured separately f
 | PDK | SkyWater SKY130A |
 | Standard-cell library | sky130_fd_sc_hd (HD) |
 | RTL top | programmable_timer |
-| Parameter | WIDTH=32 and WIDTH=8 |
+| Parameter | WIDTH=32 and WIDTH=8 (baseline); WIDTH=1 and WIDTH=3 (optional branch experiment) |
 | Clock port | clk |
 | Initial clock period | 100 ns (10 MHz, provisional assumption) |
 | Automation | GitHub Actions: `.github/workflows/sky130-asic.yml` |
