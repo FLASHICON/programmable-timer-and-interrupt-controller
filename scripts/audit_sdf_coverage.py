@@ -6,8 +6,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-INSTANCE = re.compile(r"^\\s*(sky130_fd_sc_hd__\\w+)\\s+(\\\\?[^\\s(]+)\\s*\\(", re.M)
-SDF_CELL = re.compile(r'\\(CELL\\s*\\(CELLTYPE\\s+"([^"]+)"\\)\\s*\\(INSTANCE\\s*([^)]*)\\)', re.S)
+INSTANCE = re.compile(r"^\s*(sky130_fd_sc_hd__\w+)\s+(\\?[^\s(]+)\s*\(", re.M)
+SDF_CELL = re.compile(r'\(CELL\s*\(CELLTYPE\s+"([^"]+)"\)\s*\(INSTANCE\s*([^)]*)\)', re.S)
 
 
 def physical_or_tie(cell):
@@ -21,8 +21,9 @@ def audit(path):
         if len(nets) != 1:
             raise ValueError(f"{path}: expected one final mapped netlist, got {len(nets)}")
         net = z.read(nets[0]).decode(errors="replace")
-        by_inst = {m.group(2).lstrip("\\\\"): m.group(1) for m in INSTANCE.finditer(net)}
-        if len(by_inst) != len(list(INSTANCE.finditer(net))):
+        matches = list(INSTANCE.finditer(net))
+        by_inst = {m.group(2).lstrip("\\"): m.group(1) for m in matches}
+        if len(by_inst) != len(matches):
             raise ValueError(f"{path}: duplicate netlist instance names")
         prefix = nets[0].split("/")[0]
         sdfs = sorted(n for n in z.namelist() if n.startswith(prefix + "/final/sdf/") and n.endswith(".sdf"))
